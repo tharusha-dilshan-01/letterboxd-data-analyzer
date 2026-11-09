@@ -1,7 +1,7 @@
 import sqlite3
 
-from core.migrations import run_migrations
-from core.config import DB_PATH
+from backend.migrations import run_migrations
+from backend.config import DB_PATH
 
 
 def get_connection():

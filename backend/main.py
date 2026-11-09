@@ -15,17 +15,17 @@ if sys.platform == "win32":
 
 import pandas as pd
 
-from core.config import EXPORTS_DIR, PROJECT_DIR
-from core.database import (
+from backend.config import EXPORTS_DIR, PROJECT_DIR
+from backend.database import (
     get_connection,
     create_tables,
     set_metadata,
     find_movie_by_uri,
     find_movie_by_name_year,
 )
-from core.imdb import setup_imdb_ratings
-from core.enrichment import enrich_movie
-from core.export_selector import (
+from backend.imdb import setup_imdb_ratings
+from backend.enrichment import enrich_movie
+from backend.export_selector import (
     select_export_folder,
     get_latest_export_folder,
     save_stored_export_folder,
