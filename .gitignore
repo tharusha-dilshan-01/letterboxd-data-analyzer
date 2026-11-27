@@ -1,14 +1,30 @@
+# Python
 .venv/
-.env
 __pycache__/
 *.pyc
+*.pyo
+
+# Environment / secrets
+.env
+
+# Editor
 .vscode/
+.idea/
+
+# Database files
 *.db
 *.db-wal
 *.db-shm
-*.json
 database/*.db*
-data_backup/
+
+# Backups
+database/data_backup/
+
+# IMDb dataset (large binary downloads)
 imdb_dataset/
+
+# Letterboxd export data (personal data)
 data_exports/
+
+# Debug scripts and dumps
 debug_folder/

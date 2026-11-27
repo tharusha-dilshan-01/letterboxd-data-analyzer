@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Letterboxd Cinema Analytics</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='25' cy='50' r='20' fill='%23ff8000'/><circle cx='50' cy='50' r='20' fill='%2300e054'/><circle cx='75' cy='50' r='20' fill='%2340bcf4'/></svg>">
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <!-- Ambient background glow -->
+  <div class="ambient-glow glow-1"></div>
+  <div class="ambient-glow glow-2"></div>
+  <div class="ambient-glow glow-3"></div>
+
+  <!-- Dashboard Container with Sidebar -->
+  <div class="dashboard-layout">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-logo">
+          <span class="logo-circle orange"></span>
+          <span class="logo-circle green"></span>
+          <span class="logo-circle blue"></span>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">Letterboxd</span>
+          <span class="brand-subtitle">Cinema Analytics</span>
+        </div>
+      </div>
+
+      <!-- Navigation Menu -->
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="overview">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+          <span>Overview</span>
+        </button>
+
+        <button class="nav-item" data-view="timeline">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span>Timeline</span>
+        </button>
+
+        <button class="nav-item" data-view="genres">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path>
+            <path d="M22 12A10 10 0 0 0 12 2v10z"></path>
+          </svg>
+          <span>Genres</span>
+        </button>
+
+        <button class="nav-item" data-view="world">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+          <span>Country &amp; Language</span>
+        </button>
+
+        <button class="nav-item" data-view="cast">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>Cast &amp; Directors</span>
+        </button>
+
+        <button class="nav-item" data-view="companies">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+          </svg>
+          <span>Studios &amp; Companies</span>
+        </button>
+
+        <button class="nav-item" data-view="collections">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+            <polyline points="2 17 12 22 22 17"></polyline>
+            <polyline points="2 12 12 17 22 12"></polyline>
+          </svg>
+          <span>Collections</span>
+        </button>
+
+        <button class="nav-item" data-view="taste">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          <span>Rating Difference</span>
+        </button>
+
+        <div class="nav-separator"></div>
+
+        <button class="nav-item" data-view="explorer">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+            <line x1="7" y1="2" x2="7" y2="22"></line>
+            <line x1="17" y1="2" x2="17" y2="22"></line>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <line x1="2" y1="7" x2="7" y2="7"></line>
+            <line x1="2" y1="17" x2="7" y2="17"></line>
+            <line x1="17" y1="17" x2="22" y2="17"></line>
+            <line x1="17" y1="7" x2="22" y2="7"></line>
+          </svg>
+          <span>Film Explorer</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="sidebar-footer">
+        <div class="update-meta">
+          <span class="pulse-dot"></span>
+          <span id="lastUpdatedText" class="update-date">Updated: -</span>
+        </div>
+        <div class="sidebar-actions">
+          <button id="btnRefreshStats" class="btn btn-secondary btn-block" title="Recompute stats from database">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/>
+            </svg>
+            Refresh Stats
+          </button>
+          <button id="btnUpdateDB" class="btn btn-primary btn-block" title="Run background enrichment pipeline">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+            Update Database
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      
+      <!-- Top Bar -->
+      <div class="top-bar">
+        <div class="top-bar-left">
+          <button id="mobileMenuToggle" class="mobile-menu-btn" title="Toggle Navigation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <h1 id="viewTitle" class="current-view-title">Overview</h1>
+        </div>
+
+        <div class="top-bar-right">
+          <button class="btn btn-secondary btn-sm jump-to-explorer" id="btnJumpExplorer">
+            Browse All Films &rarr;
+          </button>
+        </div>
+      </div>
+
+      <!-- Background Job Notification Banner -->
+      <div id="jobStatusBanner" class="job-status-banner hidden">
+        <div class="job-status-content">
+          <span class="spinner" id="jobSpinner"></span>
+          <span id="jobStatusText">Updating database...</span>
+        </div>
+      </div>
+
+      <!-- Active Filter Ribbon (appears when any chart element is clicked) -->
+      <div id="activeFilterRibbon" class="active-filter-ribbon hidden">
+        <div class="filter-ribbon-content">
+          <div class="ribbon-label">
+            <span class="filter-indicator-dot"></span>
+            <span id="filterDescriptionText">Active Filter: <strong>-</strong></span>
+            <span class="filter-count-pill" id="filterCountPill">0 films</span>
+          </div>
+          <div class="ribbon-actions">
+            <button id="btnViewFiltered" class="btn btn-sm btn-secondary">
+              View in Explorer &darr;
+            </button>
+            <button id="btnClearFilter" class="btn btn-sm btn-clear-filter">
+              Clear Filter &times;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 1: OVERVIEW -->
+      <!-- ========================================================= -->
+      <section class="view-pane active" id="view-overview">
+        <!-- Summary Details (No emojis, Name / Value format) -->
+        <div class="summary-section">
+          <div class="summary-grid">
+            
+            <div class="summary-card">
+              <span class="summary-label">Movies watched</span>
+              <span class="summary-value" id="kpiMoviesWatched">-</span>
+            </div>
+
+            <div class="summary-card">
+              <span class="summary-label">My average rating</span>
+              <span class="summary-value highlight-green" id="kpiMyAvgRating">-</span>
+            </div>
+
+            <div class="summary-card">
+              <span class="summary-label">Difference with IMDb</span>
+              <span class="summary-value" id="kpiImdbDiff">-</span>
+            </div>
+
+            <div class="summary-card">
+              <span class="summary-label">Watch time</span>
+              <span class="summary-value highlight-blue" id="kpiWatchTime">-</span>
+            </div>
+
+            <div class="summary-card">
+              <span class="summary-label">Top genre</span>
+              <span class="summary-value truncate" id="kpiTopGenre">-</span>
+            </div>
+
+            <div class="summary-card">
+              <span class="summary-label">Release span</span>
+              <span class="summary-value" id="kpiReleaseSpan">-</span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Rating Distribution in Overview -->
+        <div class="overview-chart-wrap">
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-title">Rating Distribution</h3>
+                <p class="chart-subtitle">Count of films per half-star step (0.5★ to 5.0★)</p>
+              </div>
+              <div class="chart-meta-tag">Click any bar to filter films</div>
+            </div>
+            <div class="chart-canvas-container large">
+              <canvas id="ratingsChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Diary Jump Section -->
+        <div class="overview-quick-section">
+          <div class="quick-cards-row">
+            <div class="quick-info-box" id="quickFiveStarsCard">
+              <span class="quick-count" id="quickFiveStarCount">6</span>
+              <span class="quick-title">5.0★ Masterpieces</span>
+              <span class="quick-sub">Click to explore top rated films</span>
+            </div>
+
+            <div class="quick-info-box" id="quickFourPlusCard">
+              <span class="quick-count" id="quickFourPlusCount">54</span>
+              <span class="quick-title">4.0★ and Above</span>
+              <span class="quick-sub">Your highly acclaimed favorites</span>
+            </div>
+
+            <div class="quick-info-box" id="quickCollectionsCard">
+              <span class="quick-count" id="quickCollectionsCount">94</span>
+              <span class="quick-title">Franchises Logged</span>
+              <span class="quick-sub">Multi-film series in your diary</span>
+            </div>
+
+            <div class="quick-info-box" id="quickDivergenceCard">
+              <span class="quick-count" id="quickDivergenceCount">20</span>
+              <span class="quick-title">Taste Divergences</span>
+              <span class="quick-sub">Radical deviations from IMDb</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 2: TIMELINE (YEAR & DECADE DISTRIBUTION) -->
+      <!-- ========================================================= -->
+      <section class="view-pane" id="view-timeline">
+        <div class="pane-header">
+          <h2>Release Year &amp; Decade Distribution</h2>
+          <p class="pane-subtitle">Explore when the films in your cinema diary were produced and released.</p>
+        </div>
+
+        <div class="charts-stack">
+          <!-- Decades Chart -->
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-title">Decades Breakdown</h3>
+                <p class="chart-subtitle">Film volume and average rating across cinema decades</p>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <div class="chart-meta-tag">Click decade to filter</div>
+                <div class="toggle-group" id="decadesToggle">
+                  <button class="toggle-btn active" data-mode="movies">Movies</button>
+                  <button class="toggle-btn" data-mode="rating">Rating</button>
+                </div>
+              </div>
+            </div>
+            <div class="chart-canvas-container">
+              <canvas id="decadesChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Individual Years Chart -->
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-title">Annual Release Timeline</h3>
+                <p class="chart-subtitle">Movies count and average rating by release year</p>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <div class="chart-meta-tag">Click year to filter</div>
+                <div class="toggle-group" id="yearsToggle">
+                  <button class="toggle-btn active" data-mode="movies">Movies</button>
+                  <button class="toggle-btn" data-mode="rating">Rating</button>
+                </div>
+              </div>
+            </div>
+            <div class="chart-canvas-container">
+              <canvas id="yearsChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Top Years: Most Watched / Highest Rated -->
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-title">Top Release Years</h3>
+                <p class="chart-subtitle">Most watched and highest rated release years (top 15)</p>
+              </div>
+              <div class="toggle-group" id="topYearsToggle">
+                <button class="toggle-btn active" data-mode="most_watched">Most Watched</button>
+                <button class="toggle-btn" data-mode="highest_rated">Highest Rated (3+)</button>
+              </div>
+            </div>
+            <div class="chart-canvas-container">
+              <canvas id="topYearsChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 3: GENRES -->
+      <!-- ========================================================= -->
+      <section class="view-pane" id="view-genres">
+        <div class="pane-header">
+          <h2>Genre Analytics</h2>
+          <p class="pane-subtitle">Visualizing thematic distribution, frequency, and personal ratings across all genres.</p>
+        </div>
+
+        <div class="charts-stack">
+          <!-- Horizontal Bar Chart: Most Watched vs Highest Rated -->
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-title">Genres Ranking</h3>
+                <p class="chart-subtitle">Compare most watched and highest rated</p>
+              </div>
+              <div class="toggle-group" id="genreToggle">
+                <button class="toggle-btn active" data-mode="most_watched">Most Watched</button>
+                <button class="toggle-btn" data-mode="highest_rated">Highest Rated (5+)</button>
+              </div>
+            </div>
+            <div class="chart-canvas-container">
+              <canvas id="genresBarChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 4: COUNTRY & LANGUAGE -->
+      <!-- ========================================================= -->
+      <section class="view-pane" id="view-world">
+        <div class="pane-header">
+          <h2>World Cinema: Countries &amp; Languages</h2>
+          <p class="pane-subtitle">Geographic and linguistic diversity of your film watching history.</p>
+        </div>
+
+        <div class="charts-grid-two">
+          <!-- Countries Chart -->
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-title">Production Countries</h3>
+                <p class="chart-subtitle">Origins of movies watched</p>
+              </div>
+              <div class="toggle-group" id="countryToggle">
+                <button class="toggle-btn active" data-mode="most_watched">Most Watched</button>
+                <button class="toggle-btn" data-mode="highest_rated">Highest Rated (3+)</button>
+              </div>
+            </div>
+            <div class="chart-canvas-container">
+              <canvas id="countriesChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Languages Chart -->
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-title">Original Languages</h3>
+                <p class="chart-subtitle">Primary audio languages of films</p>
+              </div>
+              <div class="toggle-group" id="languageToggle">
+                <button class="toggle-btn active" data-mode="most_watched">Most Watched</button>
+                <button class="toggle-btn" data-mode="highest_rated">Highest Rated (3+)</button>
+              </div>
+            </div>
+            <div class="chart-canvas-container">
+              <canvas id="languagesChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 5: CAST & DIRECTORS -->
+      <!-- ========================================================= -->
+      <section class="view-pane" id="view-cast">
+        <div class="pane-header">
+          <h2>Cast &amp; Filmmakers</h2>
+          <p class="pane-subtitle">Performers separated by gender, alongside top directing talents.</p>
+        </div>
+
+        <div class="charts-stack">
+          <!-- Graph 1: Actors (Male - gender index 2) -->
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-title">Leading Actors</h3>
+                <p class="chart-subtitle">Male performers by watch count and rating (TMDb gender 2)</p>
+              </div>
+              <div class="toggle-group" id="actorsToggle">
+                <button class="toggle-btn active" data-mode="most_watched">Most Watched</button>
+                <button class="toggle-btn" data-mode="highest_rated">Highest Rated (3+)</button>
+              </div>
+            </div>
+            <div class="chart-canvas-container">
+              <canvas id="actorsChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Graph 2: Actresses (Female - gender index 1) -->
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-title">Leading Actresses</h3>
+                <p class="chart-subtitle">Female performers by watch count and rating (TMDb gender 1)</p>
+              </div>
+              <div class="toggle-group" id="actressesToggle">
+                <button class="toggle-btn active" data-mode="most_watched">Most Watched</button>
+                <button class="toggle-btn" data-mode="highest_rated">Highest Rated (3+)</button>
+              </div>
+            </div>
+            <div class="chart-canvas-container">
+              <canvas id="actressesChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Graph 3: Directors (No gender separation) -->
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-title">Directors</h3>
+                <p class="chart-subtitle">Filmmakers with highest appearances and average ratings</p>
+              </div>
+              <div class="toggle-group" id="directorToggle">
+                <button class="toggle-btn active" data-mode="most_watched">Most Watched</button>
+                <button class="toggle-btn" data-mode="highest_rated">Highest Rated (3+)</button>
+              </div>
+            </div>
+            <div class="chart-canvas-container">
+              <canvas id="directorsChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW: PRODUCTION COMPANIES & STUDIOS -->
+      <!-- ========================================================= -->
+      <section class="view-pane" id="view-companies">
+        <div class="pane-header">
+          <h2>Production Companies &amp; Studios</h2>
+          <p class="pane-subtitle">Most watched and highest rated film studios in your diary.</p>
+        </div>
+
+        <div class="charts-stack">
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-title">Production Companies Ranking</h3>
+                <p class="chart-subtitle">Compare most watched studios and highest rated (minimum 3 films)</p>
+              </div>
+              <div class="toggle-group" id="companyToggle">
+                <button class="toggle-btn active" data-mode="most_watched">Most Watched</button>
+                <button class="toggle-btn" data-mode="highest_rated">Highest Rated (3+)</button>
+              </div>
+            </div>
+            <div class="chart-canvas-container">
+              <canvas id="companiesChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 6: COLLECTIONS -->
+      <!-- ========================================================= -->
+      <section class="view-pane" id="view-collections">
+        <div class="pane-header">
+          <h2>Franchises &amp; Sagas</h2>
+          <p class="pane-subtitle">Multi-film collections (excluding standalone single movies). Click any franchise to drill down.</p>
+        </div>
+
+        <div class="collections-sections" id="collectionsGrid">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 7: RATING DIFFERENCE -->
+      <!-- ========================================================= -->
+      <section class="view-pane" id="view-taste">
+        <div class="pane-header">
+          <h2>Taste Divergence: You vs. IMDb</h2>
+          <p class="pane-subtitle">Compare your personal ratings against the global IMDb consensus (scaled to 5★, IMDb votes &ge; 1,000).</p>
+        </div>
+
+        <!-- Scatter Plot: You vs IMDb -->
+        <div class="chart-card" style="margin-bottom: 28px;">
+          <div class="chart-card-header">
+            <div>
+              <h3 class="chart-title">Rating Correlation Scatter Plot</h3>
+              <p class="chart-subtitle">X-axis: IMDb Rating (scaled to 5★) &bull; Y-axis: Your Letterboxd Rating &bull; Points above the diagonal line are movies you loved more</p>
+            </div>
+            <div class="chart-meta-tag">Click any point to view film</div>
+          </div>
+          <div class="chart-canvas-container large">
+            <canvas id="scatterDiffChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Split Columns: You Loved More vs IMDb Loved More -->
+        <div class="diff-grid">
+          <!-- You Loved More -->
+          <div class="diff-card-column positive-divergence">
+            <div class="diff-column-header">
+              <div class="diff-title-wrap">
+                <div class="diff-accent-bar positive"></div>
+                <div>
+                  <h3>You Loved More</h3>
+                  <p>Films you rated significantly higher than the IMDb consensus</p>
+                </div>
+              </div>
+              <span class="diff-tag positive">+ Higher</span>
+            </div>
+            <div class="diff-movies-list" id="youLovedMoreList">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- IMDb Loved More -->
+          <div class="diff-card-column negative-divergence">
+            <div class="diff-column-header">
+              <div class="diff-title-wrap">
+                <div class="diff-accent-bar negative"></div>
+                <div>
+                  <h3>IMDb Loved More</h3>
+                  <p>Consensus favorites you rated lower than the crowd</p>
+                </div>
+              </div>
+              <span class="diff-tag negative">- Lower</span>
+            </div>
+            <div class="diff-movies-list" id="imdbLovedMoreList">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 8: FILM EXPLORER -->
+      <!-- ========================================================= -->
+      <section class="view-pane" id="view-explorer">
+        <div class="explorer-card" id="movieExplorer">
+          <div class="explorer-header">
+            <div class="explorer-title-area">
+              <div>
+                <h2>Film Explorer</h2>
+                <p class="explorer-subtitle">Search, filter, and drill into your complete Letterboxd diary.</p>
+              </div>
+              <div class="result-count" id="resultCountBadge">Showing 0 films</div>
+            </div>
+
+            <!-- Search & Filter Controls Toolbar -->
+            <div class="explorer-toolbar">
+              <div class="search-box">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="searchInput" placeholder="Search by title, director, cast, or genre...">
+                <button id="btnClearSearch" class="btn-clear-search hidden">&times;</button>
+              </div>
+
+              <div class="toolbar-controls">
+                <div class="select-wrapper">
+                  <label for="sortSelect">Sort:</label>
+                  <select id="sortSelect">
+                    <option value="rated_date_desc">Diary Date (Latest)</option>
+                    <option value="rating_desc">Your Rating (Highest)</option>
+                    <option value="rating_asc">Your Rating (Lowest)</option>
+                    <option value="year_desc">Release Year (Newest)</option>
+                    <option value="year_asc">Release Year (Oldest)</option>
+                    <option value="imdb_rating_desc">IMDb Rating (Highest)</option>
+                    <option value="diff_desc">Taste Diff (You Loved More)</option>
+                    <option value="diff_asc">Taste Diff (IMDb Loved More)</option>
+                    <option value="runtime_desc">Runtime (Longest)</option>
+                    <option value="title_asc">Title (A &rarr; Z)</option>
+                  </select>
+                </div>
+
+                <div class="view-toggle">
+                  <button id="btnViewGrid" class="view-btn active" title="Poster Grid View">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="3" width="7" height="7"></rect>
+                      <rect x="14" y="3" width="7" height="7"></rect>
+                      <rect x="14" y="14" width="7" height="7"></rect>
+                      <rect x="3" y="14" width="7" height="7"></rect>
+                    </svg>
+                  </button>
+                  <button id="btnViewTable" class="view-btn" title="Detailed Table View">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="8" y1="6" x2="21" y2="6"></line>
+                      <line x1="8" y1="12" x2="21" y2="12"></line>
+                      <line x1="8" y1="18" x2="21" y2="18"></line>
+                      <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                      <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                      <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Filter Pills -->
+            <div class="quick-filter-pills" id="quickFilterPills">
+              <button class="pill-btn active" data-quick="all">All Films</button>
+              <button class="pill-btn" data-quick="five_stars">5.0★ Favorites</button>
+              <button class="pill-btn" data-quick="four_plus">4.0★ and Above</button>
+              <button class="pill-btn" data-quick="divergent">High Taste Divergence (|diff| &ge; 1.0)</button>
+              <button class="pill-btn" data-quick="franchise">In a Franchise</button>
+              <button class="pill-btn" data-quick="decade_2020s">2020s</button>
+              <button class="pill-btn" data-quick="decade_2010s">2010s</button>
+              <button class="pill-btn" data-quick="decade_2000s">2000s</button>
+            </div>
+          </div>
+
+          <!-- Movie Cards Grid Container (Smaller view: ONLY poster, title, year, runtime, your rating) -->
+          <div class="movies-container grid-view" id="moviesContainer">
+            <!-- Filled dynamically -->
+          </div>
+
+          <!-- Pagination or Load More -->
+          <div class="pagination-area" id="paginationArea">
+            <button id="btnLoadMore" class="btn btn-secondary load-more-btn hidden">
+              Load More Films
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Footer -->
+      <footer class="app-footer">
+        <div class="footer-left">
+          <p>Letterboxd Data Analyzer &bull; Interactive Local Cinema Dashboard</p>
+        </div>
+        <div class="footer-right">
+          <span class="attribution">Data computed directly from your local SQLite database</span>
+        </div>
+      </footer>
+
+    </main>
+  </div>
+
+  <!-- Movie Detail Modal (Full view: displays poster, backdrop, Letterboxd rating, IMDb rating, votes, and difference) -->
+  <div id="movieModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <button id="modalCloseBtn" class="modal-close-btn">&times;</button>
+      <div class="modal-banner" id="modalBanner">
+        <div class="modal-banner-gradient"></div>
+      </div>
+      <div class="modal-body">
+        <div class="modal-poster-wrap">
+          <img id="modalPoster" src="" alt="Movie Poster" class="modal-poster">
+        </div>
+        <div class="modal-details">
+          <div class="modal-title-row">
+            <h2 id="modalTitle">Film Title</h2>
+            <span class="modal-year" id="modalYear">2023</span>
+          </div>
+
+          <div class="modal-meta-row">
+            <span class="modal-badge" id="modalReleaseDate">Release Date</span>
+            <span class="modal-badge" id="modalRuntime">120 min</span>
+            <span class="modal-badge" id="modalLanguage">English</span>
+            <span class="modal-badge highlight" id="modalCollection">Franchise</span>
+          </div>
+
+          <div class="modal-ratings-box">
+            <div class="rating-box-item user-rating-box">
+              <span class="box-label">Your Letterboxd Rating</span>
+              <div class="stars-display" id="modalUserRating">★★★★½</div>
+              <div class="date-display" id="modalRatedDate">Rated on: 2024-01-01</div>
+            </div>
+
+            <div class="rating-divider">vs</div>
+
+            <div class="rating-box-item imdb-rating-box">
+              <span class="box-label">IMDb Consensus</span>
+              <div class="imdb-score-display" id="modalImdbRating">7.8 / 10</div>
+              <div class="votes-display" id="modalImdbVotes">120k votes</div>
+            </div>
+
+            <div class="rating-diff-summary" id="modalDiffSummary">
+              <span class="diff-val">+0.6★</span>
+              <span class="diff-note">You rated higher</span>
+            </div>
+          </div>
+
+          <div class="modal-info-group">
+            <span class="info-label">Directed by:</span>
+            <div class="info-chips" id="modalDirectors"></div>
+          </div>
+
+          <div class="modal-info-group">
+            <span class="info-label">Top Cast:</span>
+            <div class="info-chips" id="modalCast"></div>
+          </div>
+
+          <div class="modal-info-group">
+            <span class="info-label">Genres:</span>
+            <div class="info-chips" id="modalGenres"></div>
+          </div>
+
+          <div class="modal-info-group">
+            <span class="info-label">Countries:</span>
+            <div class="info-chips" id="modalCountries"></div>
+          </div>
+
+          <div class="modal-info-group">
+            <span class="info-label">Studios:</span>
+            <div class="info-chips" id="modalCompanies"></div>
+          </div>
+
+          <div class="modal-external-links">
+            <a id="modalLetterboxdLink" href="#" target="_blank" rel="noopener" class="ext-link letterboxd-link">
+              Letterboxd Page &rarr;
+            </a>
+            <a id="modalImdbLink" href="#" target="_blank" rel="noopener" class="ext-link imdb-link">
+              IMDb Page &rarr;
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main application script -->
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,5 +1,3 @@
-import argparse
-import subprocess
 import sys
 import time
 from datetime import datetime
@@ -15,17 +13,17 @@ if sys.platform == "win32":
 
 import pandas as pd
 
-from backend.config import EXPORTS_DIR, PROJECT_DIR
-from backend.database import (
+from core.config import EXPORTS_DIR, PROJECT_DIR
+from core.database import (
     get_connection,
     create_tables,
     set_metadata,
     find_movie_by_uri,
     find_movie_by_name_year,
 )
-from backend.imdb import setup_imdb_ratings
-from backend.enrichment import enrich_movie
-from backend.export_selector import (
+from core.imdb import setup_imdb_ratings
+from core.enrichment import enrich_movie
+from core.export_selector import (
     select_export_folder,
     get_latest_export_folder,
     save_stored_export_folder,
@@ -157,6 +155,18 @@ def step_2_import_csv(conn, csv_path: Path):
     print(f"[OK] {len(active_csv_uris)} movies marked active.\n")
 
 
+# --------------------------------------------------------------------------
+# MIGRATION ENRICHMENT BEHAVIOR CONFIGURATION
+# --------------------------------------------------------------------------
+
+"""
+When True, it searches TMDb to re-resolve TMDb IDs AND fetches full movie details.
+When False, it reuses the current tmdb_id directly to update movie details without repeating TMDb searches.
+"""
+
+FORCE_SEARCH_TMDB = False
+
+
 def step_3_tmdb_fetch(conn):
     """Step 3:
     - For every row with fetch_status pending or failed:
@@ -192,7 +202,8 @@ def step_3_tmdb_fetch(conn):
         print(f"[{i}/{total}] '{name}' ({year})...", end=" ", flush=True)
 
         try:
-            status = enrich_movie(conn, movie_id, name, year, existing_tmdb_id=existing_tmdb_id)
+            tmdb_id_param = None if FORCE_SEARCH_TMDB else existing_tmdb_id
+            status = enrich_movie(conn, movie_id, name, year, existing_tmdb_id=tmdb_id_param)
             if status == "ok":
                 success_count += 1
                 print("[OK]")
@@ -216,64 +227,42 @@ def step_3_tmdb_fetch(conn):
     print("=" * 60 + "\n")
 
 
-def launch_dashboard():
-    """Launch the Streamlit interactive dashboard in browser."""
-    print("Launching Streamlit dashboard...")
-    dashboard_app = PROJECT_DIR / "dashboard" / "app.py"
-    subprocess.run([sys.executable, "-m", "streamlit", "run", str(dashboard_app)])
-
-
-def main():
-    parser = argparse.ArgumentParser(description="Letterboxd Data Analyzer - Ingestion Pipeline")
-    parser.add_argument("--folder", help="Specific export folder name or absolute path")
-    parser.add_argument("--latest", action="store_true", help="Automatically use the latest export folder without GUI prompt")
-    parser.add_argument("--dashboard", action="store_true", help="Launch Streamlit dashboard immediately after run")
-    args = parser.parse_args()
-
+def run_pipeline(export_folder: Path = None, interactive: bool = False, refresh_stats: bool = True):
+    """Run the complete ingestion, enrichment, and stats export pipeline without CLI argparse."""
     conn = get_connection()
 
-    # Step 1: Database Setup, Schema & IMDb Ratings
-    step_1_setup(conn)
-
-    # Determine export folder
-    export_folder = None
-    if args.folder:
-        custom_path = Path(args.folder)
-        if not custom_path.is_absolute():
-            custom_path = EXPORTS_DIR / args.folder
-        if not custom_path.exists():
-            print(f"Error: Specified export folder not found: {custom_path}")
-            sys.exit(1)
-        export_folder = custom_path
-        save_stored_export_folder(conn, export_folder)
-    elif args.latest:
-        export_folder = get_latest_export_folder()
-        if not export_folder:
-            print("Error: No export folder found.")
-            sys.exit(1)
-        save_stored_export_folder(conn, export_folder)
-    else:
-        # Prompt user using Tkinter GUI
-        export_folder = select_export_folder(conn, interactive=True)
-
-    ratings_csv = export_folder / "ratings.csv"
-    if not ratings_csv.exists():
-        print(f"Error: 'ratings.csv' not found in {export_folder}")
-        sys.exit(1)
-
     try:
-        # Step 2: Letterboxd CSV Import with active URIs
-        step_2_import_csv(conn, ratings_csv)
+        # Step 1: Database Setup, Schema & IMDb Ratings
+        step_1_setup(conn)
 
-        # Step 3: TMDb API Enrichment & Link Tables
-        step_3_tmdb_fetch(conn)
+        # Determine export folder
+        folder = export_folder
+        if not folder:
+            folder = get_latest_export_folder()
+        if not folder and interactive:
+            folder = select_export_folder(conn, interactive=True)
+
+        if folder:
+            save_stored_export_folder(conn, folder)
+            ratings_csv = folder / "ratings.csv"
+            if ratings_csv.exists():
+                # Step 2: Letterboxd CSV Import with active URIs
+                step_2_import_csv(conn, ratings_csv)
+
+                # Step 3: TMDb API Enrichment & Link Tables
+                step_3_tmdb_fetch(conn)
+            else:
+                print(f"Notice: 'ratings.csv' not found in {folder}. Skipping CSV import.")
+        else:
+            print("Notice: No export folder selected. Skipping CSV import.")
 
     finally:
         conn.close()
 
-    # If --dashboard flag requested, launch streamlit
-    if args.dashboard:
-        launch_dashboard()
+
+def main():
+    """Main pipeline entrypoint without argparse."""
+    run_pipeline(interactive=False, refresh_stats=True)
 
 
 if __name__ == "__main__":

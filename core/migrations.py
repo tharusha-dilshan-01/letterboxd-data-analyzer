@@ -1,5 +1,4 @@
-from backend.config import SCHEMA_VERSION
-
+import sqlite3
 
 def _column_exists(conn, table, column):
     """Return True if 'column' exists in 'table'."""
@@ -8,7 +7,7 @@ def _column_exists(conn, table, column):
     return any(row[1] == column for row in cursor.fetchall())
 
 
-def _table_exists(conn, table):
+def table_exists(conn, table):
     """Return True if 'table' exists in the database."""
     cursor = conn.cursor()
     cursor.execute(
@@ -20,7 +19,7 @@ def _table_exists(conn, table):
 
 def _add_column(conn, table, column, definition):
     """ALTER TABLE ADD COLUMN only if the column is missing."""
-    if _table_exists(conn, table) and not _column_exists(conn, table, column):
+    if table_exists(conn, table) and not _column_exists(conn, table, column):
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
 
@@ -31,7 +30,7 @@ def _get_schema_version(conn):
         cursor.execute("SELECT value FROM app_metadata WHERE key = 'schema_version'")
         row = cursor.fetchone()
         return row[0] if row else "1.0.0"
-    except Exception:
+    except sqlite3.OperationalError:
         return "1.0.0"
 
 
@@ -83,9 +82,29 @@ def _migrate_1_1_0(conn):
     conn.execute("UPDATE movies SET fetch_status = 'pending' WHERE fetch_status = 'ok'")
 
 
+def _migrate_1_2_0(conn):
+    """1.2.0: Add release_date column to movies table.
+    - Adds 'release_date' column to 'movies' table (default NULL).
+    - Refreshes active_movies view so SQLite recognizes the new column.
+    - Marks movies as pending so they can be re-enriched with TMDb release date.
+    """
+    _add_column(conn, "movies", "release_date", "TEXT")
+
+    # Refresh active_movies view to pick up the new release_date column
+    conn.execute("DROP VIEW IF EXISTS active_movies;")
+    conn.execute("CREATE VIEW IF NOT EXISTS active_movies AS SELECT * FROM movies WHERE is_active = 1 AND fetch_status = 'ok';")
+
+    # Mark active movies with 'ok' status as 'pending' for release_date enrichment
+    print("\n[MIGRATION 1.2.0] Adding 'release_date' column and marking movies for enrichment...")
+    conn.execute("UPDATE movies SET fetch_status = 'pending' WHERE fetch_status = 'ok'")
+
+
 MIGRATIONS = [
     ("1.1.0", _migrate_1_1_0),
+    ("1.2.0", _migrate_1_2_0),
 ]
+
+LATEST_VERSION = MIGRATIONS[-1][0]
 
 
 def _version_tuple(version):
@@ -101,7 +120,5 @@ def run_migrations(conn):
             print(f"[DB] Migrating schema {current} -> {version}...")
             migrate(conn)
             _set_schema_version(conn, version)
+            conn.commit()
             current = version
-
-    _set_schema_version(conn, SCHEMA_VERSION)
-    conn.commit()

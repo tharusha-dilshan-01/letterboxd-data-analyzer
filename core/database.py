@@ -1,7 +1,7 @@
 import sqlite3
 
-from backend.migrations import run_migrations
-from backend.config import DB_PATH
+from core.migrations import run_migrations, table_exists, LATEST_VERSION
+from core.config import DB_PATH
 
 
 def get_connection():
@@ -15,6 +15,9 @@ def get_connection():
 
 def create_tables(conn):
     """Create all required tables, indexes, and views if they do not exist."""
+
+    is_new_db = not table_exists(conn, "movies")
+
     conn.executescript("""
         -- App metadata key-value store
         CREATE TABLE IF NOT EXISTS app_metadata (
@@ -47,14 +50,20 @@ def create_tables(conn):
             poster_path       TEXT,
             backdrop_path     TEXT,
             collection_id     INTEGER,
+            release_date      TEXT,
             fetch_status      TEXT NOT NULL DEFAULT 'pending', -- pending / ok / not_found / failed
             is_active         INTEGER NOT NULL DEFAULT 1,
             FOREIGN KEY (collection_id) REFERENCES collections(collection_id) ON DELETE SET NULL
         );
 
-        -- Active movies view (is_active = 1). Every stat reads from this.
-        CREATE VIEW IF NOT EXISTS active_movies AS
-            SELECT * FROM movies WHERE is_active = 1;
+        -- Active movies view. Every stat reads from this.
+        DROP VIEW IF EXISTS active_movies;
+
+        CREATE VIEW active_movies AS
+            SELECT *
+            FROM movies
+            WHERE is_active = 1
+            AND fetch_status = 'ok';
 
         -- IMDb ratings table (populated from TSV dataset)
         CREATE TABLE IF NOT EXISTS imdb_ratings (
@@ -143,7 +152,10 @@ def create_tables(conn):
     conn.commit()
 
     # Upgrade database if schema has changed
-    run_migrations(conn)
+    if is_new_db:
+        set_metadata(conn, "schema_version", LATEST_VERSION)
+    else:
+        run_migrations(conn)
 
 
 def get_metadata(conn, key):
