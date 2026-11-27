@@ -1,7 +1,40 @@
-import pycountry
+try:
+    import pycountry
+except ImportError:
+    pycountry = None
 
 # In-memory caches to speed up repeated lookups
-_LANGUAGE_CACHE = {}
+_LANGUAGE_CACHE = {
+    "en": "English",
+    "si": "Sinhala",
+    "ta": "Tamil",
+    "te": "Telugu",
+    "hi": "Hindi",
+    "ml": "Malayalam",
+    "kn": "Kannada",
+    "de": "German",
+    "zh": "Chinese",
+    "ru": "Russian",
+    "ja": "Japanese",
+    "ko": "Korean",
+    "fr": "French",
+    "es": "Spanish",
+    "it": "Italian",
+    "pt": "Portuguese",
+    "ar": "Arabic",
+    "bn": "Bengali",
+    "pa": "Punjabi",
+    "mr": "Marathi",
+    "th": "Thai",
+    "id": "Indonesian",
+    "tr": "Turkish",
+    "sv": "Swedish",
+    "no": "Norwegian",
+    "da": "Danish",
+    "fi": "Finnish",
+    "nl": "Dutch",
+    "pl": "Polish",
+}
 
 # Custom overrides for TMDb non-standard / legacy codes
 _LANGUAGE_OVERRIDES = {

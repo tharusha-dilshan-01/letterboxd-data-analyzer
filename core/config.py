@@ -1,9 +1,20 @@
 import os
 from pathlib import Path
-from dotenv import load_dotenv
 
 # Load environment variables
-load_dotenv()
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    # Manual minimal .env loader fallback if dotenv not installed
+    env_file = Path(__file__).parents[1].resolve() / ".env"
+    if env_file.exists():
+        with open(env_file, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, v = line.split("=", 1)
+                    os.environ.setdefault(k.strip(), v.strip())
 
 # TMDb API configuration
 TMDB_TOKEN = os.getenv("TMDB_TOKEN")
@@ -22,7 +33,7 @@ IMDB_TSV_PATH = IMDB_DIR / "title.ratings.tsv"
 IMDB_MAX_AGE_DAYS = 30
 
 # Schema version
-SCHEMA_VERSION = "1.1.0"
+SCHEMA_VERSION = "1.2.0"
 
 # Cast selection rule: max(min(30% of total cast, 25), 10)
 CAST_FRACTION = 0.30
