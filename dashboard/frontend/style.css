@@ -1,41 +1,47 @@
-/* Letterboxd Cinema Analytics - Modern Dashboard Layout */
+/* Cinema Analytics - Modern Dark Theme */
 
 :root {
-  --bg-base: #0c0f12;
-  --bg-sidebar: #101418;
-  --bg-surface: #15191e;
-  --bg-surface-elevated: #1b2128;
-  --bg-surface-hover: #222a33;
-  --bg-card: #181d24;
-  
-  --border-subtle: rgba(255, 255, 255, 0.07);
-  --border-medium: rgba(255, 255, 255, 0.14);
-  --border-focus: #00e054;
+  --bg-base: #09090b;
+  --bg-sidebar: rgba(13, 15, 22, 0.88);
+  --bg-surface: #11131a;
+  --bg-surface-elevated: #171a24;
+  --bg-surface-hover: #1e2230;
+  --bg-card: rgba(17, 19, 26, 0.82);
 
-  --text-primary: #f4f6f8;
-  --text-secondary: #9ab0c4;
-  --text-muted: #67798b;
-  --text-inverse: #0c0f12;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-medium: rgba(255, 255, 255, 0.15);
+  --border-focus: #6366f1;
 
-  --accent-lb-green: #00e054;
-  --accent-lb-orange: #ff8000;
-  --accent-lb-blue: #40bcf4;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --text-inverse: #ffffff;
+
+  --accent-primary: #6366f1;
+  --accent-secondary: #06b6d4;
+  --accent-emerald: #10b981;
+  --accent-amber: #f59e0b;
+  --accent-purple: #8b5cf6;
+  --accent-red: #f43f5e;
   --accent-imdb-gold: #f5c518;
-  --accent-purple: #a855f7;
-  --accent-red: #ff4757;
 
-  --sidebar-width: 250px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  /* Semantic aliases */
+  --accent-lb-green: var(--accent-primary);
+  --accent-lb-orange: var(--accent-purple);
+  --accent-lb-blue: var(--accent-secondary);
+
+  --sidebar-width: 256px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
   --radius-full: 9999px;
 
   --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.7);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.65);
 }
 
 * {
@@ -106,6 +112,8 @@ body {
 .sidebar {
   width: var(--sidebar-width);
   background: var(--bg-sidebar);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
@@ -126,20 +134,22 @@ body {
 }
 
 .brand-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
   display: flex;
-  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35);
+  flex-shrink: 0;
 }
 
-.logo-circle {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  display: inline-block;
+.brand-logo svg {
+  width: 20px;
+  height: 20px;
 }
-
-.logo-circle.orange { background: var(--accent-lb-orange); box-shadow: 0 0 8px rgba(255, 128, 0, 0.6); }
-.logo-circle.green { background: var(--accent-lb-green); box-shadow: 0 0 8px rgba(0, 224, 84, 0.6); }
-.logo-circle.blue { background: var(--accent-lb-blue); box-shadow: 0 0 8px rgba(64, 188, 244, 0.6); }
 
 .brand-text {
   display: flex;
@@ -196,7 +206,7 @@ body {
 }
 
 .nav-item.active {
-  background: rgba(0, 224, 84, 0.12);
+  background: rgba(99, 102, 241, 0.12);
   color: var(--accent-lb-green);
   font-weight: 700;
 }
@@ -382,7 +392,7 @@ body {
 
 /* Background Job Banner */
 .job-status-banner {
-  background: linear-gradient(90deg, rgba(64, 188, 244, 0.15), rgba(0, 224, 84, 0.15));
+  background: linear-gradient(90deg, rgba(6, 182, 212, 0.15), rgba(99, 102, 241, 0.15));
   border: 1px solid var(--accent-lb-blue);
   border-radius: var(--radius-md);
   padding: 12px 20px;
@@ -423,7 +433,7 @@ body {
   background: rgba(20, 25, 30, 0.94);
   backdrop-filter: blur(16px);
   border: 1px solid var(--accent-lb-green);
-  box-shadow: 0 8px 30px rgba(0, 224, 84, 0.22);
+  box-shadow: 0 8px 30px rgba(99, 102, 241, 0.22);
   border-radius: var(--radius-md);
   padding: 10px 18px;
   margin-bottom: 24px;
@@ -459,9 +469,9 @@ body {
 }
 
 .filter-count-pill {
-  background: rgba(0, 224, 84, 0.2);
+  background: rgba(99, 102, 241, 0.2);
   color: var(--accent-lb-green);
-  border: 1px solid rgba(0, 224, 84, 0.4);
+  border: 1px solid rgba(99, 102, 241, 0.4);
   padding: 2px 10px;
   border-radius: var(--radius-full);
   font-size: 0.78rem;
@@ -718,7 +728,7 @@ body {
 .toggle-btn.active {
   background: var(--accent-lb-green);
   color: var(--text-inverse);
-  box-shadow: 0 2px 6px rgba(0, 224, 84, 0.4);
+  box-shadow: 0 2px 6px rgba(99, 102, 241, 0.4);
 }
 
 /* ========================================================= */
@@ -766,12 +776,12 @@ body {
 
 .diff-accent-bar.positive {
   background: var(--accent-lb-green);
-  box-shadow: 0 0 10px rgba(0, 224, 84, 0.6);
+  box-shadow: 0 0 10px rgba(99, 102, 241, 0.6);
 }
 
 .diff-accent-bar.negative {
   background: var(--accent-lb-blue);
-  box-shadow: 0 0 10px rgba(64, 188, 244, 0.6);
+  box-shadow: 0 0 10px rgba(6, 182, 212, 0.6);
 }
 
 .diff-title-wrap h3 {
@@ -793,15 +803,15 @@ body {
 }
 
 .diff-tag.positive {
-  background: rgba(0, 224, 84, 0.15);
+  background: rgba(99, 102, 241, 0.15);
   color: var(--accent-lb-green);
-  border: 1px solid rgba(0, 224, 84, 0.3);
+  border: 1px solid rgba(99, 102, 241, 0.3);
 }
 
 .diff-tag.negative {
-  background: rgba(64, 188, 244, 0.15);
+  background: rgba(6, 182, 212, 0.15);
   color: var(--accent-lb-blue);
-  border: 1px solid rgba(64, 188, 244, 0.3);
+  border: 1px solid rgba(6, 182, 212, 0.3);
 }
 
 .diff-movies-list {
@@ -889,15 +899,15 @@ body {
 }
 
 .diff-value-pill.positive {
-  background: rgba(0, 224, 84, 0.18);
+  background: rgba(99, 102, 241, 0.18);
   color: var(--accent-lb-green);
-  border: 1px solid rgba(0, 224, 84, 0.3);
+  border: 1px solid rgba(99, 102, 241, 0.3);
 }
 
 .diff-value-pill.negative {
-  background: rgba(64, 188, 244, 0.18);
+  background: rgba(6, 182, 212, 0.18);
   color: var(--accent-lb-blue);
-  border: 1px solid rgba(64, 188, 244, 0.3);
+  border: 1px solid rgba(6, 182, 212, 0.3);
 }
 
 /* ========================================================= */
@@ -928,8 +938,8 @@ body {
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--accent-lb-green);
-  background: rgba(0, 224, 84, 0.12);
-  border: 1px solid rgba(0, 224, 84, 0.25);
+  background: rgba(99, 102, 241, 0.12);
+  border: 1px solid rgba(99, 102, 241, 0.25);
   padding: 2px 9px;
   border-radius: 999px;
 }
@@ -1022,7 +1032,7 @@ body {
 
 .progress-bar-fill.complete {
   background: var(--accent-lb-green);
-  box-shadow: 0 0 10px rgba(0, 224, 84, 0.6);
+  box-shadow: 0 0 10px rgba(99, 102, 241, 0.6);
 }
 
 /* ========================================================= */
@@ -1107,7 +1117,7 @@ body {
 
 .search-box input:focus {
   border-color: var(--accent-lb-green);
-  box-shadow: 0 0 0 3px rgba(0, 224, 84, 0.2);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
   background: var(--bg-surface-hover);
 }
 
@@ -1214,7 +1224,7 @@ body {
   background: var(--accent-lb-green);
   color: var(--text-inverse);
   border-color: var(--accent-lb-green);
-  box-shadow: 0 2px 8px rgba(0, 224, 84, 0.35);
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.35);
 }
 
 /* ========================================================= */
@@ -1248,7 +1258,7 @@ body {
 .movie-card:hover {
   transform: translateY(-5px);
   border-color: var(--accent-lb-green);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6), 0 0 16px rgba(0, 224, 84, 0.2);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6), 0 0 16px rgba(99, 102, 241, 0.2);
 }
 
 .movie-poster-box {
@@ -1301,7 +1311,7 @@ body {
   right: 8px;
   background: rgba(12, 15, 18, 0.88);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(0, 224, 84, 0.5);
+  border: 1px solid rgba(99, 102, 241, 0.5);
   color: var(--accent-lb-green);
   padding: 3px 8px;
   border-radius: var(--radius-full);
@@ -1322,8 +1332,8 @@ body {
   justify-content: center;
   background: rgba(12, 15, 18, 0.88);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 128, 0, 0.55);
-  color: #ff8000;
+  border: 1px solid rgba(139, 92, 246, 0.55);
+  color: #8b5cf6;
   border-radius: 50%;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
 }
@@ -1334,14 +1344,14 @@ body {
 }
 
 .table-liked-heart {
-  color: #ff8000;
+  color: #8b5cf6;
   margin-right: 4px;
 }
 
 .modal-liked-badge {
-  background: rgba(255, 128, 0, 0.14);
-  border-color: rgba(255, 128, 0, 0.5);
-  color: #ff8000;
+  background: rgba(139, 92, 246, 0.14);
+  border-color: rgba(139, 92, 246, 0.5);
+  color: #8b5cf6;
 }
 
 .movie-card-body {
@@ -1478,13 +1488,13 @@ body {
 .btn-primary {
   background: var(--accent-lb-green);
   color: var(--text-inverse);
-  box-shadow: 0 2px 10px rgba(0, 224, 84, 0.3);
+  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.3);
 }
 
 .btn-primary:hover {
   background: #00ff5f;
   transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(0, 224, 84, 0.5);
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.5);
 }
 
 .btn-secondary {
@@ -1670,9 +1680,9 @@ body {
 }
 
 .modal-badge.highlight {
-  background: rgba(0, 224, 84, 0.15);
+  background: rgba(99, 102, 241, 0.15);
   color: var(--accent-lb-green);
-  border-color: rgba(0, 224, 84, 0.3);
+  border-color: rgba(99, 102, 241, 0.3);
 }
 
 .modal-ratings-box {
@@ -1805,9 +1815,9 @@ body {
 }
 
 .letterboxd-link {
-  background: rgba(0, 224, 84, 0.15);
+  background: rgba(99, 102, 241, 0.15);
   color: var(--accent-lb-green);
-  border: 1px solid rgba(0, 224, 84, 0.3);
+  border: 1px solid rgba(99, 102, 241, 0.3);
 }
 
 .letterboxd-link:hover {
@@ -1978,21 +1988,21 @@ body {
 }
 
 .diary-badge.milestone {
-  background: rgba(0, 224, 84, 0.14);
+  background: rgba(99, 102, 241, 0.14);
   color: var(--accent-lb-green);
-  border: 1px solid rgba(0, 224, 84, 0.3);
+  border: 1px solid rgba(99, 102, 241, 0.3);
 }
 
 .diary-badge.watch-count {
-  background: rgba(64, 188, 244, 0.14);
+  background: rgba(6, 182, 212, 0.14);
   color: var(--accent-lb-blue);
-  border: 1px solid rgba(64, 188, 244, 0.3);
+  border: 1px solid rgba(6, 182, 212, 0.3);
 }
 
 .diary-badge.rewatch {
-  background: rgba(255, 128, 0, 0.14);
+  background: rgba(139, 92, 246, 0.14);
   color: var(--accent-lb-orange);
-  border: 1px solid rgba(255, 128, 0, 0.28);
+  border: 1px solid rgba(139, 92, 246, 0.28);
 }
 
 .diary-badge.review {

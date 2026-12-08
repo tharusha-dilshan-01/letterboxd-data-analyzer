@@ -136,25 +136,25 @@
     modalImdbLink: document.getElementById('modalImdbLink')
   };
 
-  // Chart Styling Palette
+  // Chart Styling Palette (Modern Theme)
   const chartPalette = {
-    green: '#00e054',
-    greenAlpha: 'rgba(0, 224, 84, 0.75)',
-    orange: '#ff8000',
-    blue: '#40bcf4',
+    green: '#6366f1',
+    greenAlpha: 'rgba(99, 102, 241, 0.75)',
+    orange: '#8b5cf6',
+    blue: '#06b6d4',
     purple: '#a855f7',
-    red: '#ff4757',
-    yellow: '#f5c518',
+    red: '#f43f5e',
+    yellow: '#f59e0b',
     grid: 'rgba(255, 255, 255, 0.06)',
-    text: '#9ab0c4',
+    text: '#a1a1aa',
     ratingGradient: [
-      '#ff4757', '#ff6348', '#ffa502', '#eccc68', '#7bed9f',
-      '#2ed573', '#00e054', '#10ac84', '#00d2d3', '#54a0ff'
+      '#f43f5e', '#fb7185', '#f59e0b', '#fbbf24', '#14b8a6',
+      '#10b981', '#06b6d4', '#38bdf8', '#6366f1', '#8b5cf6'
     ],
     pieColors: [
-      '#00e054', '#ff8000', '#40bcf4', '#a855f7', '#f5c518',
-      '#ff4757', '#2ed573', '#1e90ff', '#e056fd', '#badc58',
-      '#686de0', '#30336b'
+      '#6366f1', '#06b6d4', '#8b5cf6', '#10b981', '#f59e0b',
+      '#f43f5e', '#38bdf8', '#a855f7', '#14b8a6', '#ec4899',
+      '#3b82f6', '#64748b'
     ]
   };
 
@@ -324,10 +324,10 @@
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: 'rgba(12, 15, 18, 0.95)',
-          titleColor: '#ffffff',
-          bodyColor: '#00e054',
-          borderColor: 'rgba(0, 224, 84, 0.4)',
+          backgroundColor: 'rgba(13, 15, 22, 0.96)',
+          titleColor: '#f4f4f5',
+          bodyColor: '#38bdf8',
+          borderColor: 'rgba(99, 102, 241, 0.45)',
           borderWidth: 1,
           padding: 10,
           displayColors: false,
@@ -600,7 +600,7 @@
           labels: decades.map(d => d.label),
           datasets: [{
             data: dataVals,
-            backgroundColor: isMovies ? 'rgba(64, 188, 244, 0.75)' : 'rgba(255, 128, 0, 0.75)',
+            backgroundColor: isMovies ? 'rgba(6, 182, 212, 0.78)' : 'rgba(139, 92, 246, 0.78)',
             hoverBackgroundColor: isMovies ? chartPalette.blue : chartPalette.orange,
             borderRadius: 6
           }]
@@ -642,7 +642,7 @@
           labels: years.map(d => d.label),
           datasets: [{
             data: dataVals,
-            backgroundColor: isMovies ? 'rgba(0, 224, 84, 0.75)' : 'rgba(168, 85, 247, 0.75)',
+            backgroundColor: isMovies ? 'rgba(99, 102, 241, 0.78)' : 'rgba(168, 85, 247, 0.75)',
             hoverBackgroundColor: isMovies ? chartPalette.green : chartPalette.purple,
             borderRadius: 3
           }]
@@ -696,7 +696,7 @@
           labels: items.map(d => d.label),
           datasets: [{
             data: items.map(d => isMostWatched ? d.count : d.avg_rating),
-            backgroundColor: isMostWatched ? 'rgba(64, 188, 244, 0.75)' : 'rgba(0, 224, 84, 0.75)',
+            backgroundColor: isMostWatched ? 'rgba(6, 182, 212, 0.78)' : 'rgba(99, 102, 241, 0.78)',
             hoverBackgroundColor: isMostWatched ? chartPalette.blue : chartPalette.green,
             borderRadius: 4
           }]
@@ -739,7 +739,7 @@
           labels: labels,
           datasets: [{
             data: dataVals,
-            backgroundColor: 'rgba(255, 128, 0, 0.75)',
+            backgroundColor: 'rgba(139, 92, 246, 0.78)',
             hoverBackgroundColor: chartPalette.orange,
             borderRadius: 4
           }]
@@ -820,7 +820,7 @@
           labels: labels,
           datasets: [{
             data: dataVals,
-            backgroundColor: 'rgba(64, 188, 244, 0.75)',
+            backgroundColor: 'rgba(6, 182, 212, 0.78)',
             hoverBackgroundColor: chartPalette.blue,
             borderRadius: 4
           }]
@@ -940,7 +940,7 @@
           labels: labels,
           datasets: [{
             data: dataVals,
-            backgroundColor: 'rgba(0, 224, 84, 0.75)',
+            backgroundColor: 'rgba(99, 102, 241, 0.78)',
             hoverBackgroundColor: chartPalette.green,
             borderRadius: 4
           }]
@@ -983,7 +983,7 @@
         labels: labels,
         datasets: [{
           data: dataVals,
-          backgroundColor: 'rgba(255, 128, 0, 0.75)',
+          backgroundColor: 'rgba(139, 92, 246, 0.78)',
           hoverBackgroundColor: chartPalette.orange,
           borderRadius: 4
         }]
@@ -1142,8 +1142,8 @@
             displayColors: false,
             backgroundColor: 'rgba(12, 15, 18, 0.95)',
             titleColor: '#fff',
-            bodyColor: '#00e054',
-            borderColor: 'rgba(0, 224, 84, 0.4)',
+            bodyColor: '#38bdf8',
+            borderColor: 'rgba(99, 102, 241, 0.45)',
             borderWidth: 1,
             padding: 10,
             callbacks: {
@@ -1857,7 +1857,7 @@
     toast.style.position = 'fixed';
     toast.style.bottom = '24px';
     toast.style.right = '24px';
-    toast.style.background = isError ? '#ff4757' : '#00e054';
+    toast.style.background = isError ? '#f43f5e' : '#10b981';
     toast.style.color = isError ? '#fff' : '#0c0f12';
     toast.style.fontWeight = '700';
     toast.style.padding = '12px 20px';
