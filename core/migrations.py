@@ -110,10 +110,30 @@ def _migrate_1_3_0(conn):
     conn.execute("CREATE VIEW IF NOT EXISTS active_movies AS SELECT * FROM movies WHERE is_active = 1 AND fetch_status = 'ok';")
 
 
+def _migrate_1_4_0(conn):
+    """1.4.0: Add diary table for diary.csv and reviews.csv entries."""
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS diary (
+            diary_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+            movie_id     INTEGER NOT NULL,
+            diary_uri    TEXT UNIQUE,
+            watched_date TEXT NOT NULL,
+            rating       REAL,
+            rewatch      INTEGER NOT NULL DEFAULT 0,
+            review       INTEGER NOT NULL DEFAULT 0,
+            FOREIGN KEY (movie_id) REFERENCES movies(movie_id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_diary_movie_id ON diary(movie_id);
+        CREATE INDEX IF NOT EXISTS idx_diary_watched_date ON diary(watched_date);
+    """)
+
+
 MIGRATIONS = [
     ("1.1.0", _migrate_1_1_0),
     ("1.2.0", _migrate_1_2_0),
     ("1.3.0", _migrate_1_3_0),
+    ("1.4.0", _migrate_1_4_0),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

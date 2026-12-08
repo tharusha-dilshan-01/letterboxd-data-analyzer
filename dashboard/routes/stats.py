@@ -17,6 +17,7 @@ from core.stats import (
     compute_companies,
     compute_rating_differences,
     compute_collections,
+    compute_diary_stats,
     compute_all_stats,
 )
 
@@ -113,3 +114,8 @@ def rating_divergence(
 @router.get("/collections")
 def collections(conn: sqlite3.Connection = Depends(get_db)):
     return compute_collections(conn)
+
+
+@router.get("/diary")
+def diary(conn: sqlite3.Connection = Depends(get_db)):
+    return compute_diary_stats(conn)

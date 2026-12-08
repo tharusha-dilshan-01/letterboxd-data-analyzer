@@ -214,6 +214,133 @@ def step_2_import_csv(conn, export_path: Path):
     print(f"[OK] CSVs processed: {inserted_count} inserted, {updated_count} updated, {unchanged_count} unchanged.")
     print(f"[OK] {len(active_csv_uris)} movies marked active ({len(liked_uris)} liked).\n")
 
+    # Import diary.csv and reviews.csv into diary table
+    _import_diary_and_reviews(conn, folder)
+
+
+def _import_diary_and_reviews(conn, folder: Path):
+    """Parse diary.csv and reviews.csv and sync entries into the diary table."""
+    diary_csv = folder / "diary.csv"
+    reviews_csv = folder / "reviews.csv"
+
+    diary_df = _read_csv_safe(diary_csv)
+    reviews_df = _read_csv_safe(reviews_csv)
+
+    if diary_df is None and reviews_df is None:
+        print("No diary.csv or reviews.csv found. Skipping diary import.\n")
+        return
+
+    review_uris = set()
+    review_name_date = set()
+    if reviews_df is not None:
+        for _, row in reviews_df.iterrows():
+            has_review_text = pd.notna(row.get("Review")) and str(row.get("Review")).strip() != ""
+            if not has_review_text:
+                continue
+            r_uri = str(row["Letterboxd URI"]).strip() if pd.notna(row.get("Letterboxd URI")) else ""
+            if r_uri:
+                review_uris.add(r_uri)
+            r_name = str(row["Name"]).strip().lower() if pd.notna(row.get("Name")) else ""
+            r_year = int(row["Year"]) if pd.notna(row.get("Year")) else 0
+            r_date = str(row["Watched Date"]).strip() if pd.notna(row.get("Watched Date")) else ""
+            if r_name and r_date:
+                review_name_date.add((r_name, r_year, r_date))
+
+    entries = []
+    seen_uris = set()
+
+    if diary_df is not None:
+        # Sort chronologically so diary_id reflects watch order
+        diary_df = diary_df.copy()
+        diary_df["_sort_watched"] = diary_df["Watched Date"].fillna(diary_df.get("Date", "")).astype(str)
+        diary_df["_sort_date"] = diary_df["Date"].fillna("").astype(str) if "Date" in diary_df.columns else ""
+        diary_df = diary_df.sort_values(["_sort_watched", "_sort_date"], kind="mergesort")
+
+        for _, row in diary_df.iterrows():
+            diary_uri = str(row["Letterboxd URI"]).strip() if pd.notna(row.get("Letterboxd URI")) else ""
+            name = str(row["Name"]).strip() if pd.notna(row.get("Name")) else ""
+            year = int(row["Year"]) if pd.notna(row.get("Year")) else 0
+            watched_date = (
+                str(row["Watched Date"]).strip()
+                if pd.notna(row.get("Watched Date")) and str(row.get("Watched Date")).strip()
+                else (str(row["Date"]).strip() if pd.notna(row.get("Date")) else "")
+            )
+            rating_raw = row.get("Rating")
+            rating = float(rating_raw) if pd.notna(rating_raw) and str(rating_raw).strip() != "" else None
+            rewatch_raw = row.get("Rewatch")
+            rewatch = 1 if pd.notna(rewatch_raw) and str(rewatch_raw).strip().lower() in ("yes", "1", "true") else 0
+            has_review = 1 if (
+                (diary_uri and diary_uri in review_uris)
+                or (name and watched_date and (name.lower(), year, watched_date) in review_name_date)
+            ) else 0
+
+            if diary_uri:
+                seen_uris.add(diary_uri)
+            entries.append((diary_uri or None, name, year, watched_date, rating, rewatch, has_review))
+
+    # Also include any review rows not present in diary.csv
+    if reviews_df is not None:
+        for _, row in reviews_df.iterrows():
+            diary_uri = str(row["Letterboxd URI"]).strip() if pd.notna(row.get("Letterboxd URI")) else ""
+            if diary_uri and diary_uri in seen_uris:
+                continue
+            name = str(row["Name"]).strip() if pd.notna(row.get("Name")) else ""
+            year = int(row["Year"]) if pd.notna(row.get("Year")) else 0
+            watched_date = (
+                str(row["Watched Date"]).strip()
+                if pd.notna(row.get("Watched Date")) and str(row.get("Watched Date")).strip()
+                else (str(row["Date"]).strip() if pd.notna(row.get("Date")) else "")
+            )
+            if not watched_date:
+                continue
+            rating_raw = row.get("Rating")
+            rating = float(rating_raw) if pd.notna(rating_raw) and str(rating_raw).strip() != "" else None
+            rewatch_raw = row.get("Rewatch")
+            rewatch = 1 if pd.notna(rewatch_raw) and str(rewatch_raw).strip().lower() in ("yes", "1", "true") else 0
+            if diary_uri:
+                seen_uris.add(diary_uri)
+            entries.append((diary_uri or None, name, year, watched_date, rating, rewatch, 1))
+
+    cursor = conn.cursor()
+    upserted = 0
+    skipped = 0
+
+    for diary_uri, name, year, watched_date, rating, rewatch, has_review in entries:
+        db_movie = find_movie_by_name_year(conn, name, year)
+        if not db_movie:
+            skipped += 1
+            continue
+        movie_id = db_movie[0]
+
+        if diary_uri:
+            cursor.execute("""
+                INSERT INTO diary (movie_id, diary_uri, watched_date, rating, rewatch, review)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(diary_uri) DO UPDATE SET
+                    movie_id = excluded.movie_id,
+                    watched_date = excluded.watched_date,
+                    rating = excluded.rating,
+                    rewatch = excluded.rewatch,
+                    review = excluded.review
+            """, (movie_id, diary_uri, watched_date, rating, rewatch, has_review))
+        else:
+            cursor.execute("""
+                INSERT INTO diary (movie_id, diary_uri, watched_date, rating, rewatch, review)
+                VALUES (?, NULL, ?, ?, ?, ?)
+            """, (movie_id, watched_date, rating, rewatch, has_review))
+        upserted += 1
+
+    # Remove stale diary entries no longer in the export
+    if seen_uris:
+        cursor.execute("CREATE TEMP TABLE IF NOT EXISTS temp_diary_uris (uri TEXT PRIMARY KEY);")
+        cursor.execute("DELETE FROM temp_diary_uris;")
+        cursor.executemany("INSERT INTO temp_diary_uris VALUES (?)", [(u,) for u in seen_uris])
+        cursor.execute("DELETE FROM diary WHERE diary_uri IS NOT NULL AND diary_uri NOT IN (SELECT uri FROM temp_diary_uris);")
+        cursor.execute("DROP TABLE temp_diary_uris;")
+
+    conn.commit()
+    print(f"[OK] Diary synced: {upserted} entries stored ({skipped} unmatched).\n")
+
 
 # --------------------------------------------------------------------------
 # MIGRATION ENRICHMENT BEHAVIOR CONFIGURATION
@@ -308,6 +435,8 @@ def run_pipeline(export_folder: Path = None, interactive: bool = False, refresh_
                 (folder / "ratings.csv").exists(),
                 (folder / "watched.csv").exists(),
                 (folder / "likes" / "films.csv").exists(),
+                (folder / "diary.csv").exists(),
+                (folder / "reviews.csv").exists(),
             ))
             if has_csv:
                 # Step 2: Letterboxd CSV Import with active URIs

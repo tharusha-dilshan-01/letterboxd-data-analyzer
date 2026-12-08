@@ -1120,6 +1120,241 @@ def get_movie_details(conn: sqlite3.Connection, movie_id: int) -> Optional[Dict[
     }
 
 
+def _ordinal_label(n: int) -> str:
+    """Return English ordinal string like 1st, 50th, 100th."""
+    if 11 <= (n % 100) <= 13:
+        suffix = "th"
+    else:
+        suffix = {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suffix}"
+
+
+def _format_watch_time(total_minutes: int) -> str:
+    """Format minutes as 'X days Y hours' or 'X hours Y mins'."""
+    total_minutes = int(total_minutes or 0)
+    days = total_minutes // (24 * 60)
+    hours = (total_minutes % (24 * 60)) // 60
+    mins = total_minutes % 60
+    if days > 0:
+        return f"{days} days {hours} hours"
+    if hours > 0:
+        return f"{hours} hours {mins} mins"
+    return f"{mins} mins"
+
+
+def _compute_diary_scope(conn: sqlite3.Connection, year: Optional[str] = None) -> Dict[str, Any]:
+    """Compute diary statistics for either overall or a specific watched_date year."""
+    cursor = conn.cursor()
+    where_clause = "WHERE substr(d.watched_date, 1, 4) = ?" if year else ""
+    params = (year,) if year else ()
+
+    # Summary KPIs
+    cursor.execute(f"""
+        SELECT
+            COUNT(*),
+            COUNT(DISTINCT d.movie_id),
+            SUM(CASE WHEN d.review = 1 THEN 1 ELSE 0 END),
+            SUM(CASE WHEN d.rewatch = 1 THEN 1 ELSE 0 END),
+            ROUND(AVG(d.rating), 2),
+            SUM(COALESCE(m.runtime, 0)),
+            MIN(d.watched_date),
+            MAX(d.watched_date)
+        FROM diary d
+        JOIN movies m ON d.movie_id = m.movie_id
+        {where_clause}
+    """, params)
+    row = cursor.fetchone()
+    total_entries = row[0] or 0
+    unique_movies = row[1] or 0
+    total_reviews = row[2] or 0
+    total_rewatches = row[3] or 0
+    avg_rating = row[4] if row[4] is not None else 0.0
+    total_runtime = row[5] or 0
+    first_entry_date = row[6] or ""
+    last_entry_date = row[7] or ""
+
+    # Rating distribution (0.5 to 5.0)
+    cursor.execute(f"""
+        SELECT d.rating, COUNT(*)
+        FROM diary d
+        {where_clause + " AND" if where_clause else "WHERE"} d.rating IS NOT NULL
+        GROUP BY d.rating
+    """, params)
+    counts_map = {r[0]: r[1] for r in cursor.fetchall()}
+
+    cursor.execute(f"""
+        SELECT COUNT(*)
+        FROM diary d
+        {where_clause + " AND" if where_clause else "WHERE"} d.rating IS NOT NULL
+    """, params)
+    total_rated = cursor.fetchone()[0] or 1
+
+    steps = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0]
+    rating_distribution = []
+    for step in steps:
+        cnt = counts_map.get(step, 0)
+        stars = "★" * int(step) + ("½" if step % 1 != 0 else "")
+        pct = round((cnt / total_rated) * 100, 1)
+        rating_distribution.append({
+            "rating": step,
+            "label": f"{step:0.1f}★",
+            "stars": stars,
+            "count": cnt,
+            "total": cnt,
+            "percentage": pct,
+        })
+
+    # Milestones: 1st entry and every 50th entry (50, 100, 150, ...)
+    cursor.execute(f"""
+        SELECT
+            d.diary_id,
+            d.movie_id,
+            m.name,
+            m.year,
+            m.poster_path,
+            d.watched_date,
+            d.rating,
+            d.rewatch,
+            d.review,
+            d.diary_uri
+        FROM diary d
+        JOIN movies m ON d.movie_id = m.movie_id
+        {where_clause}
+        ORDER BY d.watched_date ASC, d.diary_id ASC
+    """, params)
+    ordered_entries = cursor.fetchall()
+
+    milestone_positions = [1]
+    pos = 50
+    while pos <= len(ordered_entries):
+        milestone_positions.append(pos)
+        pos += 50
+
+    milestones = []
+    for m_pos in milestone_positions:
+        if 1 <= m_pos <= len(ordered_entries):
+            entry = ordered_entries[m_pos - 1]
+            milestones.append({
+                "entry_number": m_pos,
+                "label": f"{_ordinal_label(m_pos)} Entry",
+                "diary_id": entry[0],
+                "movie_id": entry[1],
+                "name": entry[2],
+                "year": entry[3],
+                "poster_path": entry[4] or "",
+                "watched_date": entry[5],
+                "rating": entry[6],
+                "rewatch": bool(entry[7]),
+                "review": bool(entry[8]),
+                "diary_uri": entry[9] or "",
+            })
+
+    next_target = ((len(ordered_entries) // 50) + 1) * 50
+    next_milestone = {
+        "target": next_target,
+        "label": f"{_ordinal_label(next_target)} Entry",
+        "current": len(ordered_entries),
+        "remaining": next_target - len(ordered_entries),
+    }
+
+    # Most watched movies (count >= 2, fallback to top entries if none rewatched)
+    cursor.execute(f"""
+        SELECT
+            d.movie_id,
+            m.name,
+            m.year,
+            m.poster_path,
+            COUNT(*) AS watch_count,
+            SUM(d.rewatch) AS rewatch_count,
+            ROUND(AVG(d.rating), 2) AS avg_rating,
+            MAX(d.watched_date) AS latest_watched_date
+        FROM diary d
+        JOIN movies m ON d.movie_id = m.movie_id
+        {where_clause}
+        GROUP BY d.movie_id
+        HAVING COUNT(*) > 1
+        ORDER BY watch_count DESC, latest_watched_date DESC, m.name ASC
+        LIMIT 10
+    """, params)
+    most_watched_rows = cursor.fetchall()
+    most_watched = [
+        {
+            "movie_id": r[0],
+            "name": r[1],
+            "year": r[2],
+            "poster_path": r[3] or "",
+            "watch_count": r[4],
+            "rewatch_count": r[5] or 0,
+            "avg_rating": r[6],
+            "latest_watched_date": r[7] or "",
+        }
+        for r in most_watched_rows
+    ]
+
+    return {
+        "kpi": {
+            "total_entries": total_entries,
+            "unique_movies": unique_movies,
+            "total_reviews": total_reviews,
+            "total_rewatches": total_rewatches,
+            "avg_rating": avg_rating,
+            "total_runtime_minutes": total_runtime,
+            "watch_time_days_hours": _format_watch_time(total_runtime),
+            "first_entry_date": first_entry_date,
+            "last_entry_date": last_entry_date,
+        },
+        "rating_distribution": rating_distribution,
+        "milestones": milestones,
+        "next_milestone": next_milestone,
+        "most_watched": most_watched,
+    }
+
+
+def compute_diary_stats(conn: sqlite3.Connection) -> Dict[str, Any]:
+    """Compute overall and per-year diary statistics."""
+    cursor = conn.cursor()
+    cursor.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='diary' LIMIT 1")
+    if cursor.fetchone() is None:
+        return {
+            "years": [],
+            "overall": _compute_diary_scope(conn) if False else {
+                "kpi": {
+                    "total_entries": 0,
+                    "unique_movies": 0,
+                    "total_reviews": 0,
+                    "total_rewatches": 0,
+                    "avg_rating": 0.0,
+                    "total_runtime_minutes": 0,
+                    "watch_time_days_hours": "0 mins",
+                    "first_entry_date": "",
+                    "last_entry_date": "",
+                },
+                "rating_distribution": [],
+                "milestones": [],
+                "next_milestone": {"target": 50, "label": "50th Entry", "current": 0, "remaining": 50},
+                "most_watched": [],
+            },
+            "by_year": {},
+        }
+
+    cursor.execute("""
+        SELECT DISTINCT substr(watched_date, 1, 4) AS y
+        FROM diary
+        WHERE watched_date IS NOT NULL AND length(watched_date) >= 4
+        ORDER BY y DESC
+    """)
+    years = [row[0] for row in cursor.fetchall() if row[0] and row[0].isdigit()]
+
+    overall = _compute_diary_scope(conn)
+    by_year = {y: _compute_diary_scope(conn, year=y) for y in years}
+
+    return {
+        "years": years,
+        "overall": overall,
+        "by_year": by_year,
+    }
+
+
 def compute_all_stats(conn: sqlite3.Connection) -> Dict[str, Any]:
     """Compile the complete statistical payload in one dictionary."""
     kpi = compute_kpi_summary(conn)
@@ -1133,6 +1368,7 @@ def compute_all_stats(conn: sqlite3.Connection) -> Dict[str, Any]:
     companies = compute_companies(conn)
     rating_differences = compute_rating_differences(conn)
     collections = compute_collections(conn)
+    diary = compute_diary_stats(conn)
 
     return {
         "kpi": kpi,
@@ -1148,4 +1384,5 @@ def compute_all_stats(conn: sqlite3.Connection) -> Dict[str, Any]:
         "companies": companies,
         "rating_differences": rating_differences,
         "collections": collections,
+        "diary": diary,
     }

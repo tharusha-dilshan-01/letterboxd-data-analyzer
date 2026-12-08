@@ -139,6 +139,18 @@ def create_tables(conn):
             FOREIGN KEY (company_id) REFERENCES companies(company_id) ON DELETE CASCADE
         );
 
+        -- Diary table
+        CREATE TABLE IF NOT EXISTS diary (
+            diary_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+            movie_id     INTEGER NOT NULL,
+            diary_uri    TEXT UNIQUE,
+            watched_date TEXT NOT NULL,
+            rating       REAL,
+            rewatch      INTEGER NOT NULL DEFAULT 0,
+            review       INTEGER NOT NULL DEFAULT 0,
+            FOREIGN KEY (movie_id) REFERENCES movies(movie_id) ON DELETE CASCADE
+        );
+
         -- Indexes for fast lookups
         CREATE INDEX IF NOT EXISTS idx_movies_uri ON movies(uri);
         CREATE INDEX IF NOT EXISTS idx_movies_name_year ON movies(name, year);
@@ -148,6 +160,8 @@ def create_tables(conn):
         CREATE INDEX IF NOT EXISTS idx_movie_genres_name ON movie_genres(genre_name);
         CREATE INDEX IF NOT EXISTS idx_movie_countries_code ON movie_countries(country_code);
         CREATE INDEX IF NOT EXISTS idx_movie_companies_company ON movie_companies(company_id);
+        CREATE INDEX IF NOT EXISTS idx_diary_movie_id ON diary(movie_id);
+        CREATE INDEX IF NOT EXISTS idx_diary_watched_date ON diary(watched_date);
     """)
 
     conn.commit()

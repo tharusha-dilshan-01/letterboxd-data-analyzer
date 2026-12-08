@@ -17,6 +17,7 @@
     movies: [],
     filteredMovies: [],
     currentView: 'overview',
+    diaryScope: 'overall',
     activeFilter: null, // { type, value, label }
     searchQuery: '',
     sortBy: 'rated_date_desc',
@@ -68,6 +69,20 @@
     kpiWatchTime: document.getElementById('kpiWatchTime'),
     kpiTopGenre: document.getElementById('kpiTopGenre'),
     kpiReleaseSpan: document.getElementById('kpiReleaseSpan'),
+
+    // Diary Section
+    diarySubTabs: document.getElementById('diarySubTabs'),
+    diaryKpiEntries: document.getElementById('diaryKpiEntries'),
+    diaryKpiUniqueMovies: document.getElementById('diaryKpiUniqueMovies'),
+    diaryKpiReviews: document.getElementById('diaryKpiReviews'),
+    diaryKpiRewatches: document.getElementById('diaryKpiRewatches'),
+    diaryKpiAvgRating: document.getElementById('diaryKpiAvgRating'),
+    diaryKpiWatchTime: document.getElementById('diaryKpiWatchTime'),
+    diaryRatingSubtitle: document.getElementById('diaryRatingSubtitle'),
+    diaryDateRangeTag: document.getElementById('diaryDateRangeTag'),
+    diaryMilestoneProgress: document.getElementById('diaryMilestoneProgress'),
+    diaryMilestonesList: document.getElementById('diaryMilestonesList'),
+    diaryMostWatchedList: document.getElementById('diaryMostWatchedList'),
 
     // Quick jump boxes
     quickFiveStarsCard: document.getElementById('quickFiveStarsCard'),
@@ -189,6 +204,7 @@
     state.movies = data.movies || [];
 
     try { renderOverviewSummary(data.kpi, data); } catch (e) { console.error('Error rendering Overview:', e); }
+    try { renderDiarySection(data.diary); } catch (e) { console.error('Error rendering Diary:', e); }
     try { renderRatingsChart(data.rating_distribution); } catch (e) { console.error('Error rendering Ratings Chart:', e); }
     try { renderTimelineCharts(data.year_decade_distribution); } catch (e) { console.error('Error rendering Timeline Charts:', e); }
     try { renderGenresCharts(data.genres); } catch (e) { console.error('Error rendering Genres Charts:', e); }
@@ -204,6 +220,7 @@
   // --- View Switcher ---
   const viewTitles = {
     overview: 'Overview',
+    diary: 'Cinema Diary',
     timeline: 'Release Timeline',
     genres: 'Genres Breakdown',
     world: 'Country & Language',
@@ -357,6 +374,191 @@
         setFilter('rating', item.rating, `Rating: ${item.label} (${item.stars})`);
       })
     });
+  }
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // --- 1b. Diary Section (Overall & Per-Year) ---
+  function renderDiarySection(diaryData) {
+    if (!diaryData || !elements.diarySubTabs) return;
+
+    const years = diaryData.years || [];
+    const scopes = ['overall', ...years];
+    if (!scopes.includes(state.diaryScope)) {
+      state.diaryScope = 'overall';
+    }
+
+    elements.diarySubTabs.innerHTML = '';
+    scopes.forEach(scope => {
+      const btn = document.createElement('button');
+      btn.className = `toggle-btn${state.diaryScope === scope ? ' active' : ''}`;
+      btn.dataset.scope = scope;
+      btn.textContent = scope === 'overall' ? 'Overall' : scope;
+      btn.addEventListener('click', () => {
+        state.diaryScope = scope;
+        elements.diarySubTabs.querySelectorAll('.toggle-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.scope === scope);
+        });
+        renderDiaryScope(diaryData, scope);
+      });
+      elements.diarySubTabs.appendChild(btn);
+    });
+
+    renderDiaryScope(diaryData, state.diaryScope);
+  }
+
+  function _findMovieForDiaryItem(movieId) {
+    return state.movies.find(m => m.movie_id === movieId || m.id === movieId) || null;
+  }
+
+  function renderDiaryScope(diaryData, scope) {
+    const scopeData = scope === 'overall'
+      ? diaryData.overall
+      : (diaryData.by_year ? diaryData.by_year[scope] : null);
+    if (!scopeData) return;
+
+    const kpi = scopeData.kpi || {};
+    elements.diaryKpiEntries.textContent = (kpi.total_entries || 0).toLocaleString();
+    elements.diaryKpiUniqueMovies.textContent = (kpi.unique_movies || 0).toLocaleString();
+    elements.diaryKpiReviews.textContent = (kpi.total_reviews || 0).toLocaleString();
+    elements.diaryKpiRewatches.textContent = (kpi.total_rewatches || 0).toLocaleString();
+    elements.diaryKpiAvgRating.textContent = kpi.avg_rating ? `${Number(kpi.avg_rating).toFixed(2)}★` : '-';
+    elements.diaryKpiWatchTime.textContent = kpi.watch_time_days_hours || '-';
+
+    if (elements.diaryRatingSubtitle) {
+      elements.diaryRatingSubtitle.textContent = scope === 'overall'
+        ? 'Rating breakdown across all diary entries'
+        : `Rating breakdown for ${scope} diary entries`;
+    }
+    if (elements.diaryDateRangeTag) {
+      elements.diaryDateRangeTag.textContent = (kpi.first_entry_date && kpi.last_entry_date)
+        ? `${kpi.first_entry_date} to ${kpi.last_entry_date}`
+        : 'No entries';
+    }
+
+    // Diary Rating Distribution Chart
+    const canvas = document.getElementById('diaryRatingsChart');
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      if (state.charts.diaryRatings) state.charts.diaryRatings.destroy();
+      const dist = scopeData.rating_distribution || [];
+      state.charts.diaryRatings = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: dist.map(d => d.label),
+          datasets: [{
+            data: dist.map(d => d.count),
+            backgroundColor: chartPalette.ratingGradient,
+            borderRadius: 6,
+            hoverBorderColor: '#ffffff',
+            hoverBorderWidth: 2
+          }]
+        },
+        options: makeChartOptions()
+      });
+    }
+
+    // Milestone Progress Bar
+    const nextM = scopeData.next_milestone;
+    if (elements.diaryMilestoneProgress) {
+      if (nextM && nextM.target) {
+        const pct = Math.min(100, Math.round((nextM.current / nextM.target) * 100));
+        elements.diaryMilestoneProgress.innerHTML = `
+          <div class="milestone-progress-header">
+            <span>Next milestone: <strong>${nextM.label}</strong></span>
+            <span>${nextM.current} / ${nextM.target} (${nextM.remaining} to go)</span>
+          </div>
+          <div class="milestone-progress-bar">
+            <div class="milestone-progress-fill" style="width: ${pct}%"></div>
+          </div>
+        `;
+      } else {
+        elements.diaryMilestoneProgress.innerHTML = '';
+      }
+    }
+
+    // Milestones List
+    const milestones = scopeData.milestones || [];
+    elements.diaryMilestonesList.innerHTML = '';
+    if (milestones.length === 0) {
+      elements.diaryMilestonesList.innerHTML = '<div class="diary-empty-state">No diary milestones recorded yet.</div>';
+    } else {
+      milestones.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'diary-row';
+        const posterUrl = getPosterUrl(item.poster_path, POSTER_SIZE_THUMB);
+        const starsStr = item.rating ? formatStars(item.rating) : 'Unrated';
+        const badges = [
+          `<span class="diary-badge milestone">${item.label}</span>`,
+          item.rewatch ? '<span class="diary-badge rewatch">Rewatch</span>' : '',
+          item.review ? '<span class="diary-badge review">Reviewed</span>' : ''
+        ].filter(Boolean).join('');
+
+        row.innerHTML = `
+          ${posterUrl ? `<img class="diary-poster-thumb" src="${posterUrl}" alt="${escapeHtml(item.name)}" loading="lazy">` : '<div class="diary-poster-thumb"></div>'}
+          <div class="diary-row-main">
+            <div class="diary-row-title-line">
+              <span class="diary-row-title">${escapeHtml(item.name)}</span>
+              <span class="diary-row-year">(${item.year || '-'})</span>
+              ${badges}
+            </div>
+            <div class="diary-row-meta">
+              <span>Watched ${item.watched_date}</span>
+              <span>&bull;</span>
+              <span>${starsStr}</span>
+            </div>
+          </div>
+        `;
+        row.addEventListener('click', () => {
+          const movieObj = _findMovieForDiaryItem(item.movie_id);
+          if (movieObj) openModal(movieObj);
+        });
+        elements.diaryMilestonesList.appendChild(row);
+      });
+    }
+
+    // Most Watched List
+    const mostWatched = scopeData.most_watched || [];
+    elements.diaryMostWatchedList.innerHTML = '';
+    if (mostWatched.length === 0) {
+      elements.diaryMostWatchedList.innerHTML = '<div class="diary-empty-state">No movies watched multiple times in this period.</div>';
+    } else {
+      mostWatched.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'diary-row';
+        const posterUrl = getPosterUrl(item.poster_path, POSTER_SIZE_THUMB);
+        const avgStr = item.avg_rating ? `${Number(item.avg_rating).toFixed(1)}★ avg` : 'Unrated';
+
+        row.innerHTML = `
+          ${posterUrl ? `<img class="diary-poster-thumb" src="${posterUrl}" alt="${escapeHtml(item.name)}" loading="lazy">` : '<div class="diary-poster-thumb"></div>'}
+          <div class="diary-row-main">
+            <div class="diary-row-title-line">
+              <span class="diary-row-title">${escapeHtml(item.name)}</span>
+              <span class="diary-row-year">(${item.year || '-'})</span>
+              <span class="diary-badge watch-count">${item.watch_count}x watched</span>
+            </div>
+            <div class="diary-row-meta">
+              <span>${avgStr}</span>
+              <span>&bull;</span>
+              <span>Latest: ${item.latest_watched_date}</span>
+            </div>
+          </div>
+        `;
+        row.addEventListener('click', () => {
+          const movieObj = _findMovieForDiaryItem(item.movie_id);
+          if (movieObj) openModal(movieObj);
+        });
+        elements.diaryMostWatchedList.appendChild(row);
+      });
+    }
   }
 
   // --- 2. Timeline: Decades, Years & Top Years Charts ---

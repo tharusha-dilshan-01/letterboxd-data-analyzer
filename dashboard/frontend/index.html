@@ -49,6 +49,14 @@
           <span>Overview</span>
         </button>
 
+        <button class="nav-item" data-view="diary">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span>Diary</span>
+        </button>
+
         <button class="nav-item" data-view="timeline">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="10"></circle>
@@ -288,7 +296,98 @@
       </section>
 
       <!-- ========================================================= -->
-      <!-- VIEW 2: TIMELINE (YEAR & DECADE DISTRIBUTION) -->
+      <!-- VIEW 2: DIARY (OVERALL & PER-YEAR) -->
+      <!-- ========================================================= -->
+      <section class="view-pane" id="view-diary">
+        <div class="pane-header diary-header-row">
+          <div>
+            <h2>Cinema Diary</h2>
+            <p class="pane-subtitle">Chronological watch logs, reviews, rewatches, and diary milestones.</p>
+          </div>
+          <div class="toggle-group diary-subtabs" id="diarySubTabs">
+            <button class="toggle-btn active" data-scope="overall">Overall</button>
+          </div>
+        </div>
+
+        <!-- Diary KPI Summary -->
+        <div class="summary-section">
+          <div class="summary-grid">
+            <div class="summary-card">
+              <span class="summary-label">Diary entries</span>
+              <span class="summary-value" id="diaryKpiEntries">-</span>
+            </div>
+            <div class="summary-card">
+              <span class="summary-label">Unique movies</span>
+              <span class="summary-value" id="diaryKpiUniqueMovies">-</span>
+            </div>
+            <div class="summary-card">
+              <span class="summary-label">Reviews written</span>
+              <span class="summary-value highlight-green" id="diaryKpiReviews">-</span>
+            </div>
+            <div class="summary-card">
+              <span class="summary-label">Rewatches</span>
+              <span class="summary-value" id="diaryKpiRewatches">-</span>
+            </div>
+            <div class="summary-card">
+              <span class="summary-label">Average rating</span>
+              <span class="summary-value highlight-green" id="diaryKpiAvgRating">-</span>
+            </div>
+            <div class="summary-card">
+              <span class="summary-label">Watch time</span>
+              <span class="summary-value highlight-blue" id="diaryKpiWatchTime">-</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Diary Rating Distribution -->
+        <div class="overview-chart-wrap">
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-title">Diary Rating Distribution</h3>
+                <p class="chart-subtitle" id="diaryRatingSubtitle">Rating breakdown across all diary entries</p>
+              </div>
+              <div class="chart-meta-tag" id="diaryDateRangeTag">-</div>
+            </div>
+            <div class="chart-canvas-container">
+              <canvas id="diaryRatingsChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Milestones & Most Watched Grid -->
+        <div class="diary-panels-grid">
+          <!-- Milestones -->
+          <div class="chart-card diary-panel">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-title">Diary Milestones</h3>
+                <p class="chart-subtitle">1st entry and every 50th watch milestone</p>
+              </div>
+            </div>
+            <div class="diary-milestone-progress" id="diaryMilestoneProgress"></div>
+            <div class="diary-list" id="diaryMilestonesList">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Most Watched Movies -->
+          <div class="chart-card diary-panel">
+            <div class="chart-card-header">
+              <div>
+                <h3 class="chart-title">Most Watched Movies</h3>
+                <p class="chart-subtitle">Films logged multiple times in this period</p>
+              </div>
+            </div>
+            <div class="diary-list" id="diaryMostWatchedList">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- VIEW 3: TIMELINE (YEAR & DECADE DISTRIBUTION) -->
       <!-- ========================================================= -->
       <section class="view-pane" id="view-timeline">
         <div class="pane-header">
