@@ -169,7 +169,7 @@ FORCE_SEARCH_TMDB = False
 
 def step_3_tmdb_fetch(conn):
     """Step 3:
-    - For every row with fetch_status pending or failed:
+    - For every row with fetch_status pending, failed, or not_found:
       - Enrich movie using enrich_movie helper (TMDb search/details, collection, people, countries, companies)
       - Sets fetch_status to ok, not_found, or failed.
     """
@@ -181,7 +181,7 @@ def step_3_tmdb_fetch(conn):
     cursor.execute("""
         SELECT movie_id, name, year, tmdb_id
         FROM movies
-        WHERE fetch_status IN ('pending', 'failed')
+        WHERE fetch_status IN ('pending', 'failed', 'not_found')
             AND is_active = 1
         ORDER BY movie_id ASC
     """)

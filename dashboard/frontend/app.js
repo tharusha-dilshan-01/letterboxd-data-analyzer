@@ -915,6 +915,10 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        interaction: {
+          mode: 'nearest',
+          intersect: true
+        },
         onClick: (event, activeElements) => {
           if (activeElements && activeElements.length > 0) {
             const el = activeElements[0];

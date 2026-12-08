@@ -15,13 +15,9 @@ def _fetch_search(query: str, year=None):
     if year is not None:
         params["year"] = int(year)
 
-    try:
-        response = requests.get(url, headers=headers, params=params, timeout=15)
-        response.raise_for_status()
-        return response.json().get("results", [])
-    except Exception as e:
-        print(f"  [TMDb Error] Search error for '{query}' ({year}): {e}")
-        return []
+    response = requests.get(url, headers=headers, params=params, timeout=15)
+    response.raise_for_status()
+    return response.json().get("results", [])
 
 
 def _pick_best_match(results, target_name: str, target_year: int | None = None):
