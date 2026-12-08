@@ -733,6 +733,7 @@ def query_movies(
     collection_id: Optional[int] = None,
     search: Optional[str] = None,
     quick_filter: Optional[str] = None,
+    liked: Optional[bool] = None,
     sort_by: Optional[str] = "rated_date_desc",
     limit: Optional[int] = None,
     offset: Optional[int] = 0
@@ -764,6 +765,10 @@ def query_movies(
     if language:
         filters.append("LOWER(m.original_language) = LOWER(?)")
         params.append(language)
+
+    if liked is not None:
+        filters.append("m.liked = ?")
+        params.append(1 if liked else 0)
 
     if search:
         filters.append("m.name LIKE ?")
@@ -822,6 +827,8 @@ def query_movies(
         filters.append("ROUND(m.rating - (ir.rating / 2.0), 2) <= -1.0")
     elif quick_filter == "unrated":
         filters.append("m.rating IS NULL")
+    elif quick_filter == "liked":
+        filters.append("m.liked = 1")
 
     where_clause = "WHERE " + " AND ".join(filters) if filters else ""
 
@@ -853,12 +860,14 @@ def query_movies(
     if limit is not None:
         limit_clause = f"LIMIT {int(limit)} OFFSET {int(offset or 0)}"
 
-    # Check whether release_date column exists
+    # Check whether release_date and liked columns exist
     cursor.execute("PRAGMA table_info(movies);")
     cols = [col[1] for col in cursor.fetchall()]
     has_rel_date = "release_date" in cols
+    has_liked = "liked" in cols
 
     rel_date_select = "m.release_date," if has_rel_date else "NULL AS release_date,"
+    liked_select = "m.liked," if has_liked else "0 AS liked,"
 
     query = f"""
         SELECT DISTINCT
@@ -877,7 +886,8 @@ def query_movies(
             col.collection_name,
             m.uri,
             {rel_date_select}
-            ROUND(m.rating - (ir.rating / 2.0), 2) AS diff
+            ROUND(m.rating - (ir.rating / 2.0), 2) AS diff,
+            {liked_select.rstrip(',')}
         FROM active_movies m
         LEFT JOIN imdb_ratings ir ON m.imdb_id = ir.imdb_id
         LEFT JOIN collections col ON m.collection_id = col.collection_id
@@ -970,6 +980,7 @@ def query_movies(
             "uri": r[13] or "",
             "release_date": release_date,
             "diff": diff_val,
+            "liked": bool(r[16]),
             "genres": genres_by_id.get(mid, []),
             "directors": directors_by_id.get(mid, []),
             "cast": cast_by_id.get(mid, []),
@@ -987,7 +998,9 @@ def get_movie_details(conn: sqlite3.Connection, movie_id: int) -> Optional[Dict[
     cursor.execute("PRAGMA table_info(movies);")
     cols = [col[1] for col in cursor.fetchall()]
     has_rel_date = "release_date" in cols
+    has_liked = "liked" in cols
     rel_date_select = "m.release_date," if has_rel_date else "NULL AS release_date,"
+    liked_select = "m.liked," if has_liked else "0 AS liked,"
 
     cursor.execute(f"""
         SELECT 
@@ -1008,7 +1021,8 @@ def get_movie_details(conn: sqlite3.Connection, movie_id: int) -> Optional[Dict[
             col.poster_path AS collection_poster,
             m.uri,
             {rel_date_select}
-            ROUND(m.rating - (ir.rating / 2.0), 2) AS diff
+            ROUND(m.rating - (ir.rating / 2.0), 2) AS diff,
+            {liked_select.rstrip(',')}
         FROM active_movies m
         LEFT JOIN imdb_ratings ir ON m.imdb_id = ir.imdb_id
         LEFT JOIN collections col ON m.collection_id = col.collection_id
@@ -1097,6 +1111,7 @@ def get_movie_details(conn: sqlite3.Connection, movie_id: int) -> Optional[Dict[
         "uri": row[15] or "",
         "release_date": release_date,
         "diff": diff_val,
+        "liked": bool(row[18]),
         "genres": genres,
         "directors": directors,
         "cast": cast,

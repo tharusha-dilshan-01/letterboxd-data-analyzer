@@ -12,7 +12,7 @@
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="/static/style.css?v=20261127">
+  <link rel="stylesheet" href="/static/style.css?v=20261208">
 </head>
 <body>
   <!-- Ambient background glow -->
@@ -665,8 +665,10 @@
             <!-- Quick Filter Pills -->
             <div class="quick-filter-pills" id="quickFilterPills">
               <button class="pill-btn active" data-quick="all">All Films</button>
+              <button class="pill-btn" data-quick="liked">Liked &hearts;</button>
               <button class="pill-btn" data-quick="five_stars">5.0★ Favorites</button>
               <button class="pill-btn" data-quick="four_plus">4.0★ and Above</button>
+              <button class="pill-btn" data-quick="unrated">Unrated</button>
               <button class="pill-btn" data-quick="divergent">High Taste Divergence (|diff| &ge; 1.0)</button>
               <button class="pill-btn" data-quick="franchise">In a Franchise</button>
               <button class="pill-btn" data-quick="decade_2020s">2020s</button>
@@ -723,6 +725,7 @@
             <span class="modal-badge" id="modalReleaseDate">Release Date</span>
             <span class="modal-badge" id="modalRuntime">120 min</span>
             <span class="modal-badge" id="modalLanguage">English</span>
+            <span class="modal-badge modal-liked-badge hidden" id="modalLiked">&hearts; Liked</span>
             <span class="modal-badge highlight" id="modalCollection">Franchise</span>
           </div>
 
@@ -786,6 +789,6 @@
   </div>
 
   <!-- Main application script -->
-  <script src="/static/app.js?v=20261127"></script>
+  <script src="/static/app.js?v=20261208"></script>
 </body>
 </html>

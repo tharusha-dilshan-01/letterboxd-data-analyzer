@@ -33,7 +33,7 @@ IMDB_TSV_PATH = IMDB_DIR / "title.ratings.tsv"
 IMDB_MAX_AGE_DAYS = 30
 
 # Schema version
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_VERSION = "1.3.0"
 
 # Cast selection rule: max(min(30% of total cast, 25), 10)
 CAST_FRACTION = 0.30

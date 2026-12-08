@@ -34,6 +34,7 @@ def list_movies(
     # Search & quick filters
     search: Optional[str]         = Query(None, description="Title search substring"),
     quick_filter: Optional[str]   = Query(None, description="Quick preset filter key"),
+    liked: Optional[bool]         = Query(None, description="Filter by liked status"),
 
     # Sort & pagination
     sort_by: str                  = Query("rated_date_desc"),
@@ -50,7 +51,8 @@ def list_movies(
     has_filter = any([
         rating, year, decade, collection_id, language,
         genre, country, director_id, director_name,
-        actor_id, actor_name, company_id, company, search, quick_filter
+        actor_id, actor_name, company_id, company, search, quick_filter,
+        liked is not None
     ])
     if not has_filter and limit is None:
         raise HTTPException(
@@ -75,6 +77,7 @@ def list_movies(
         collection_id=collection_id,
         search=search,
         quick_filter=quick_filter,
+        liked=liked,
         sort_by=sort_by,
         limit=limit,
         offset=offset,

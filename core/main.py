@@ -48,33 +48,92 @@ def step_1_setup(conn):
     setup_imdb_ratings(conn)
 
 
-def step_2_import_csv(conn, csv_path: Path):
-    """Step 2:
-    - Load the CSV with pandas.
-    - Create active_csv_uris set.
-    - For each row: query movies by URI, fallback to name + year.
-      - If found: compare rating, rated_date, uri; UPDATE if different.
-      - If not found: INSERT with fetch_status = 'pending'.
-    - After loop: set is_active = 1 for URIs in set, 0 for others.
-    - Commit the transaction once.
-    """
-    print("=" * 60)
-    print(f"STEP 2: Importing Letterboxd CSV from {csv_path.name}")
-    print("=" * 60)
-
+def _read_csv_safe(csv_path: Path):
+    """Read a Letterboxd CSV file into a DataFrame, returning None if missing or empty."""
     if not csv_path.exists():
-        print(f"Error: CSV file not found: {csv_path}")
-        sys.exit(1)
-
+        return None
     try:
         df = pd.read_csv(csv_path)
+        return None if df.empty else df
     except Exception as e:
-        print(f"Error parsing CSV: {e}")
+        print(f"Error parsing CSV {csv_path.name}: {e}")
+        return None
+
+
+def _parse_csv_row(row):
+    """Extract normalized movie fields from a Letterboxd CSV row."""
+    uri = str(row["Letterboxd URI"]).strip() if pd.notna(row.get("Letterboxd URI")) else ""
+    name = str(row["Name"]).strip() if pd.notna(row.get("Name")) else ""
+    year = int(row["Year"]) if pd.notna(row.get("Year")) else 0
+    rated_date = str(row["Date"]).strip() if pd.notna(row.get("Date")) else ""
+
+    rating_raw = row.get("Rating")
+    rating = float(rating_raw) if pd.notna(rating_raw) and str(rating_raw).strip() != "" else None
+    return uri, name, year, rated_date, rating
+
+
+def step_2_import_csv(conn, export_path: Path):
+    """Step 2:
+    - Load watched.csv, ratings.csv, and likes/films.csv from the export folder.
+    - Merge entries by URI (with name + year fallback):
+      - Movies in watched.csv but not ratings.csv keep rating = NULL.
+      - Movies in likes/films.csv get liked = 1; others get liked = 0.
+    - For each merged entry: query movies by URI, fallback to name + year.
+      - If found: compare rating, rated_date, uri, liked; UPDATE if different.
+      - If not found: INSERT with fetch_status = 'pending'.
+    - After loop: set is_active = 1 for active URIs, 0 for others.
+    - Commit the transaction once.
+    """
+    folder = export_path.parent if export_path.is_file() else export_path
+    watched_csv = folder / "watched.csv"
+    ratings_csv = folder / "ratings.csv"
+    likes_csv = folder / "likes" / "films.csv"
+
+    print("=" * 60)
+    print(f"STEP 2: Importing Letterboxd CSVs from {folder.name}")
+    print("=" * 60)
+
+    watched_df = _read_csv_safe(watched_csv)
+    ratings_df = _read_csv_safe(ratings_csv)
+    likes_df = _read_csv_safe(likes_csv)
+
+    if watched_df is None and ratings_df is None and likes_df is None:
+        print("No watched.csv, ratings.csv, or likes/films.csv data found. Skipping Step 2.")
         return
 
-    if df.empty:
-        print("CSV is empty. Skipping Step 2.")
-        return
+    # Collect liked URIs and (name, year) fallbacks
+    liked_uris = set()
+    liked_name_years = set()
+    if likes_df is not None:
+        for _, row in likes_df.iterrows():
+            uri, name, year, _, _ = _parse_csv_row(row)
+            if uri:
+                liked_uris.add(uri)
+            if name:
+                liked_name_years.add((name.lower(), year))
+
+    # Merge watched -> ratings -> likes (ratings take precedence for rating & date)
+    merged_movies = {}
+    for df in (watched_df, ratings_df, likes_df):
+        if df is None:
+            continue
+        for _, row in df.iterrows():
+            uri, name, year, rated_date, rating = _parse_csv_row(row)
+            key = uri if uri else (name.lower(), year)
+            existing = merged_movies.get(key)
+            if existing is None:
+                merged_movies[key] = {
+                    "uri": uri,
+                    "name": name,
+                    "year": year,
+                    "rated_date": rated_date,
+                    "rating": rating,
+                }
+            else:
+                if rating is not None:
+                    existing["rating"] = rating
+                if rated_date and (df is ratings_df or not existing["rated_date"]):
+                    existing["rated_date"] = rated_date
 
     active_csv_uris = set()
     cursor = conn.cursor()
@@ -83,16 +142,16 @@ def step_2_import_csv(conn, csv_path: Path):
     updated_count = 0
     unchanged_count = 0
 
-    for _, row in df.iterrows():
-        uri = str(row["Letterboxd URI"]).strip() if pd.notna(row.get("Letterboxd URI")) else ""
-        name = str(row["Name"]).strip() if pd.notna(row.get("Name")) else ""
-        year = int(row["Year"]) if pd.notna(row.get("Year")) else 0
-        rated_date = str(row["Date"]).strip() if pd.notna(row.get("Date")) else ""
+    for entry in merged_movies.values():
+        uri = entry["uri"]
+        name = entry["name"]
+        year = entry["year"]
+        rated_date = entry["rated_date"]
+        rating = entry["rating"]
+        liked = 1 if (uri and uri in liked_uris) or (name and (name.lower(), year) in liked_name_years) else 0
 
-        rating_raw = row.get("Rating")
-        rating = float(rating_raw) if pd.notna(rating_raw) and str(rating_raw).strip() != "" else None
-
-        active_csv_uris.add(uri)
+        if uri:
+            active_csv_uris.add(uri)
 
         # 1. Query by URI
         db_movie = find_movie_by_uri(conn, uri)
@@ -101,9 +160,9 @@ def step_2_import_csv(conn, csv_path: Path):
             db_movie = find_movie_by_name_year(conn, name, year)
 
         if db_movie:
-            movie_id, db_name, db_year, db_rating, db_rated_date, db_uri = db_movie
+            movie_id, db_name, db_year, db_rating, db_rated_date, db_uri, db_liked = db_movie
 
-            # Compare rating, rated_date, and uri
+            # Compare rating, rated_date, uri, and liked
             rating_differs = False
             if rating is None and db_rating is not None:
                 rating_differs = True
@@ -114,21 +173,22 @@ def step_2_import_csv(conn, csv_path: Path):
 
             date_differs = (rated_date != (db_rated_date or ""))
             uri_differs = (uri != (db_uri or ""))
+            liked_differs = (liked != int(db_liked or 0))
 
-            if rating_differs or date_differs or uri_differs:
+            if rating_differs or date_differs or uri_differs or liked_differs:
                 cursor.execute("""
                     UPDATE movies
-                    SET rating = ?, rated_date = ?, uri = ?
+                    SET rating = ?, rated_date = ?, uri = ?, liked = ?
                     WHERE movie_id = ?
-                """, (rating, rated_date, uri, movie_id))
+                """, (rating, rated_date, uri, liked, movie_id))
                 updated_count += 1
             else:
                 unchanged_count += 1
         else:
             cursor.execute("""
-                INSERT INTO movies (name, year, rating, rated_date, uri, fetch_status, is_active)
-                VALUES (?, ?, ?, ?, ?, 'pending', 1)
-            """, (name, year, rating, rated_date, uri))
+                INSERT INTO movies (name, year, rating, rated_date, uri, liked, fetch_status, is_active)
+                VALUES (?, ?, ?, ?, ?, ?, 'pending', 1)
+            """, (name, year, rating, rated_date, uri, liked))
             inserted_count += 1
 
     # After loop: update is_active for all movies using temp table
@@ -151,8 +211,8 @@ def step_2_import_csv(conn, csv_path: Path):
     # Single commit after the loop and is_active update
     conn.commit()
 
-    print(f"[OK] CSV processed: {inserted_count} inserted, {updated_count} updated, {unchanged_count} unchanged.")
-    print(f"[OK] {len(active_csv_uris)} movies marked active.\n")
+    print(f"[OK] CSVs processed: {inserted_count} inserted, {updated_count} updated, {unchanged_count} unchanged.")
+    print(f"[OK] {len(active_csv_uris)} movies marked active ({len(liked_uris)} liked).\n")
 
 
 # --------------------------------------------------------------------------
@@ -244,15 +304,19 @@ def run_pipeline(export_folder: Path = None, interactive: bool = False, refresh_
 
         if folder:
             save_stored_export_folder(conn, folder)
-            ratings_csv = folder / "ratings.csv"
-            if ratings_csv.exists():
+            has_csv = any((
+                (folder / "ratings.csv").exists(),
+                (folder / "watched.csv").exists(),
+                (folder / "likes" / "films.csv").exists(),
+            ))
+            if has_csv:
                 # Step 2: Letterboxd CSV Import with active URIs
-                step_2_import_csv(conn, ratings_csv)
+                step_2_import_csv(conn, folder)
 
                 # Step 3: TMDb API Enrichment & Link Tables
                 step_3_tmdb_fetch(conn)
             else:
-                print(f"Notice: 'ratings.csv' not found in {folder}. Skipping CSV import.")
+                print(f"Notice: No Letterboxd CSVs found in {folder}. Skipping CSV import.")
         else:
             print("Notice: No export folder selected. Skipping CSV import.")
 

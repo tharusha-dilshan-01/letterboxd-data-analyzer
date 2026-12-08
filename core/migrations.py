@@ -99,9 +99,21 @@ def _migrate_1_2_0(conn):
     conn.execute("UPDATE movies SET fetch_status = 'pending' WHERE fetch_status = 'ok'")
 
 
+def _migrate_1_3_0(conn):
+    """1.3.0: Add liked column to movies table.
+    - Adds 'liked' column to 'movies' table (default 0).
+    - Refreshes active_movies view so SQLite recognizes the new column.
+    """
+    _add_column(conn, "movies", "liked", "INTEGER NOT NULL DEFAULT 0")
+
+    conn.execute("DROP VIEW IF EXISTS active_movies;")
+    conn.execute("CREATE VIEW IF NOT EXISTS active_movies AS SELECT * FROM movies WHERE is_active = 1 AND fetch_status = 'ok';")
+
+
 MIGRATIONS = [
     ("1.1.0", _migrate_1_1_0),
     ("1.2.0", _migrate_1_2_0),
+    ("1.3.0", _migrate_1_3_0),
 ]
 
 LATEST_VERSION = MIGRATIONS[-1][0]

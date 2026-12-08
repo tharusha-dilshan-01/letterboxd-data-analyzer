@@ -104,6 +104,7 @@
     modalYear: document.getElementById('modalYear'),
     modalRuntime: document.getElementById('modalRuntime'),
     modalLanguage: document.getElementById('modalLanguage'),
+    modalLiked: document.getElementById('modalLiked'),
     modalCollection: document.getElementById('modalCollection'),
     modalUserRating: document.getElementById('modalUserRating'),
     modalRatedDate: document.getElementById('modalRatedDate'),
@@ -1089,10 +1090,14 @@
     }
 
     // 2. Quick Filters
-    if (state.quickFilter === 'five_stars') {
+    if (state.quickFilter === 'liked') {
+      result = result.filter(m => !!m.liked);
+    } else if (state.quickFilter === 'five_stars') {
       result = result.filter(m => m.rating === 5.0);
     } else if (state.quickFilter === 'four_plus') {
       result = result.filter(m => m.rating >= 4.0);
+    } else if (state.quickFilter === 'unrated') {
+      result = result.filter(m => m.rating === null || m.rating === undefined);
     } else if (state.quickFilter === 'divergent') {
       result = result.filter(m => m.diff !== null && Math.abs(m.diff) >= 1.0);
     } else if (state.quickFilter === 'franchise') {
@@ -1229,6 +1234,7 @@
         <div class="floating-rating-pill">
           ${formatStars(movie.rating)}
         </div>
+        ${movie.liked ? `<div class="floating-liked-badge" title="Liked on Letterboxd"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>` : ''}
       </div>
       <div class="movie-card-body">
         <div class="movie-card-title" title="${movie.title}">${movie.title}</div>
@@ -1251,7 +1257,7 @@
 
     row.innerHTML = `
       ${posterUrl ? `<img src="${posterUrl}" class="table-poster-thumb" alt="${movie.title}" loading="lazy">` : `<div class="table-poster-thumb"></div>`}
-      <div style="font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${movie.title}</div>
+      <div style="font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${movie.liked ? '<span class="table-liked-heart" title="Liked">&hearts;</span> ' : ''}${movie.title}</div>
       <div style="color: var(--text-muted);">${movie.year}</div>
       <div style="color: var(--accent-lb-green); font-weight: 700;">${formatStars(movie.rating)}</div>
       <div>${movie.imdb_rating ? `<span class="rating-badge-imdb">${movie.imdb_rating}</span>` : '-'}</div>
@@ -1272,6 +1278,10 @@
     }
     elements.modalRuntime.textContent = movie.runtime ? `${movie.runtime} min` : 'Runtime unknown';
     elements.modalLanguage.textContent = movie.language || movie.language_code || 'Unknown';
+
+    if (elements.modalLiked) {
+      elements.modalLiked.classList.toggle('hidden', !movie.liked);
+    }
 
     if (movie.collection_name) {
       elements.modalCollection.classList.remove('hidden');

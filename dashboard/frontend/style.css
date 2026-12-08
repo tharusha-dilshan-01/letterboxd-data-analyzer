@@ -1310,6 +1310,40 @@ body {
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
 }
 
+/* Floating Liked Heart Badge */
+.floating-liked-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(12, 15, 18, 0.88);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 128, 0, 0.55);
+  color: #ff8000;
+  border-radius: 50%;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+.floating-liked-badge svg {
+  width: 14px;
+  height: 14px;
+}
+
+.table-liked-heart {
+  color: #ff8000;
+  margin-right: 4px;
+}
+
+.modal-liked-badge {
+  background: rgba(255, 128, 0, 0.14);
+  border-color: rgba(255, 128, 0, 0.5);
+  color: #ff8000;
+}
+
 .movie-card-body {
   padding: 10px 12px;
   display: flex;

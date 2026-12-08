@@ -53,6 +53,7 @@ def create_tables(conn):
             release_date      TEXT,
             fetch_status      TEXT NOT NULL DEFAULT 'pending', -- pending / ok / not_found / failed
             is_active         INTEGER NOT NULL DEFAULT 1,
+            liked             INTEGER NOT NULL DEFAULT 0,
             FOREIGN KEY (collection_id) REFERENCES collections(collection_id) ON DELETE SET NULL
         );
 
@@ -177,11 +178,11 @@ def set_metadata(conn, key, value):
 
 def find_movie_by_uri(conn, uri):
     """Query movie row by its Letterboxd URI.
-    Returns tuple: (movie_id, name, year, rating, rated_date, uri) or None
+    Returns tuple: (movie_id, name, year, rating, rated_date, uri, liked) or None
     """
     cursor = conn.cursor()
     cursor.execute("""
-        SELECT movie_id, name, year, rating, rated_date, uri
+        SELECT movie_id, name, year, rating, rated_date, uri, liked
         FROM movies
         WHERE uri = ?
         LIMIT 1
@@ -191,11 +192,11 @@ def find_movie_by_uri(conn, uri):
 
 def find_movie_by_name_year(conn, name, year):
     """Fallback query movie row by name and year (case-insensitive name).
-    Returns tuple: (movie_id, name, year, rating, rated_date, uri) or None
+    Returns tuple: (movie_id, name, year, rating, rated_date, uri, liked) or None
     """
     cursor = conn.cursor()
     cursor.execute("""
-        SELECT movie_id, name, year, rating, rated_date, uri
+        SELECT movie_id, name, year, rating, rated_date, uri, liked
         FROM movies
         WHERE LOWER(name) = LOWER(?) AND year = ?
         LIMIT 1
