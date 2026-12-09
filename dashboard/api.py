@@ -24,7 +24,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from dashboard.database import get_db
-from dashboard.routes import stats, movies
+from dashboard.routes import stats, movies, assistant
 from core.stats import compute_all_stats, query_movies
 
 FRONTEND_DIR = Path(__file__).parent / "frontend"
@@ -38,6 +38,7 @@ app = FastAPI(
 # ── Routers ──────────────────────────────────────────────────────────────────
 app.include_router(stats.router)
 app.include_router(movies.router)
+app.include_router(assistant.router)
 
 # ── Background Job State ─────────────────────────────────────────────────────
 _JOB_LOCK = threading.Lock()

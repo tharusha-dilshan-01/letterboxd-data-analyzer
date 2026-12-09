@@ -20,6 +20,10 @@ except ImportError:
 TMDB_TOKEN = os.getenv("TMDB_TOKEN")
 TMDB_BASE_URL = "https://api.themoviedb.org/3"
 
+# Gemini API configuration (for Dashboard AI Assistant)
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
+
 # Project paths
 PROJECT_DIR = Path(__file__).parents[1].resolve()
 DB_PATH = PROJECT_DIR / "database" / "letterboxd.db"
